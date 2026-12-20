@@ -71,12 +71,10 @@ function AuthCallbackContent() {
         }
 
         if (error || errorDescription) {
-          const msg =
-            errorDescription || error || "Autentikasi gagal atau dibatalkan.";
+          const msg = errorDescription || error || "Autentikasi gagal atau dibatalkan.";
           if (isMounted) setErrorMessage(msg);
           timeoutId = setTimeout(() => {
-            if (isMounted)
-              router.replace(`/login?error=${encodeURIComponent(msg)}`);
+            if (isMounted) router.replace(`/login?error=${encodeURIComponent(msg)}`);
           }, 2500);
           return;
         }
@@ -92,9 +90,7 @@ function AuthCallbackContent() {
         }
 
         const next =
-          rawNext.startsWith("/") && !rawNext.startsWith("//")
-            ? rawNext
-            : "/dashboard";
+          rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
 
         // 2. Cek apakah sesi SUDAH aktif terlebih dahulu
         const {
@@ -172,9 +168,7 @@ function AuthCallbackContent() {
           }
 
           if (isMounted) {
-            setErrorMessage(
-              "Sesi autentikasi tidak ditemukan atau telah kedaluwarsa."
-            );
+            setErrorMessage("Sesi autentikasi tidak ditemukan atau telah kedaluwarsa.");
             setTimeout(() => {
               if (isMounted) router.replace("/login?error=SessionNotFound");
             }, 2500);
@@ -188,8 +182,7 @@ function AuthCallbackContent() {
             : "Terjadi kesalahan saat memproses login Google.";
         if (isMounted) setErrorMessage(msg);
         timeoutId = setTimeout(() => {
-          if (isMounted)
-            router.replace(`/login?error=${encodeURIComponent(msg)}`);
+          if (isMounted) router.replace(`/login?error=${encodeURIComponent(msg)}`);
         }, 2500);
       }
     };
@@ -205,12 +198,7 @@ function AuthCallbackContent() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
-      {/* Background Glows */}
-      <div className="absolute top-1/4 left-1/4 h-72 w-72 rounded-full bg-violet-600/15 blur-[120px] animate-pulse-glow" />
-      <div className="absolute bottom-1/4 right-1/4 h-80 w-80 rounded-full bg-emerald-600/10 blur-[140px] animate-pulse-glow" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-64 w-64 rounded-full bg-indigo-600/8 blur-[100px]" />
-
-      <div className="glass-card relative z-10 flex flex-col items-center gap-4 rounded-2xl border border-border/50 p-8 text-center shadow-2xl max-w-sm w-full">
+      <div className="relative z-10 flex flex-col items-center gap-4 rounded-2xl border border-border/50 p-8 text-center shadow-2xl max-w-sm w-full">
         {errorMessage ? (
           <>
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/15 text-destructive">

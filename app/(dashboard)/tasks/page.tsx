@@ -12,7 +12,8 @@ export default function TasksPage() {
             Tugas & Jadwal
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Pusat manajemen kegiatan akademik, praktikum, organisasi, dan sinkronisasi Google Calendar.
+            Pusat manajemen kegiatan akademik, praktikum, organisasi, dan sinkronisasi
+            Google Calendar.
           </p>
         </div>
       </div>
