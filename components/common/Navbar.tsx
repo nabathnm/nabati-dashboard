@@ -362,27 +362,11 @@ export default function Navbar({
               )}
 
               <DropdownMenu modal={false}>
-                <DropdownMenuTrigger
-                  aria-label="Menu Portfolio"
-                  title="Submenu Portfolio"
-                  className={cn(
-                    "inline-flex items-center justify-center transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                    isPortfolioActive
-                      ? "h-full rounded-r-full pl-1 pr-2.5 text-current opacity-85 hover:opacity-100"
-                      : "h-9 w-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80"
-                  )}
-                >
-                  <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-                </DropdownMenuTrigger>
-
                 <DropdownMenuContent
                   align="center"
                   sideOffset={8}
                   className="w-52 rounded-xl p-1.5"
                 >
-                  <DropdownMenuLabel className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Portfolio
-                  </DropdownMenuLabel>
                   <DropdownMenuLinkItem
                     render={<Link href="/portfolio" />}
                     className={cn(
@@ -473,7 +457,9 @@ export default function Navbar({
                       onClick={e => {
                         if (pathname.startsWith("/transactions")) {
                           e.preventDefault();
-                          window.dispatchEvent(new CustomEvent("nabatu:create-transaction"));
+                          window.dispatchEvent(
+                            new CustomEvent("nabatu:create-transaction")
+                          );
                         }
                       }}
                     />
