@@ -338,11 +338,14 @@ export async function POST(request: Request) {
       }
     );
 
-    // Jika token kedaluwarsa (401), coba refresh token dan ulangi 1 kali
-    if (res.status === 401) {
-      console.warn("[GCAL API POST] Token returned 401, attempting token refresh...");
+    // Jika token kedaluwarsa (401) atau kurang izin (403, misal provider_token read-only),
+    // coba refresh menggunakan refresh_token server lalu ulangi 1 kali.
+    if (res.status === 401 || res.status === 403) {
+      console.warn(
+        `[GCAL API POST] Token returned ${res.status}, attempting token refresh...`
+      );
       const refreshedToken = await refreshAccessToken();
-      if (refreshedToken) {
+      if (refreshedToken && refreshedToken !== serverToken) {
         serverToken = refreshedToken;
         res = await fetch(
           `${GOOGLE_CALENDAR_API_BASE}/calendars/${encodeURIComponent(calendarId)}/events`,
@@ -437,9 +440,9 @@ export async function PATCH(request: Request) {
       }
     );
 
-    if (res.status === 401) {
+    if (res.status === 401 || res.status === 403) {
       const refreshedToken = await refreshAccessToken();
-      if (refreshedToken) {
+      if (refreshedToken && refreshedToken !== serverToken) {
         serverToken = refreshedToken;
         res = await fetch(
           `${GOOGLE_CALENDAR_API_BASE}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
@@ -453,6 +456,25 @@ export async function PATCH(request: Request) {
           }
         );
       }
+    }
+
+    // Jika event belum ada di Google Calendar (404) atau format eventId lama tidak valid (400),
+    // buat event baru via POST agar push tidak gagal permanen.
+    if (res.status === 404 || res.status === 400) {
+      console.warn(
+        `[GCAL API PATCH] eventId=${eventId} returned ${res.status}, creating new event via POST...`
+      );
+      res = await fetch(
+        `${GOOGLE_CALENDAR_API_BASE}/calendars/${encodeURIComponent(calendarId)}/events`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serverToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
     }
 
     const data = await res.json().catch(() => ({}));

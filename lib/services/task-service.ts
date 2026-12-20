@@ -4,7 +4,6 @@ import {
   createCalendarEvent,
   updateCalendarEvent,
   deleteCalendarEvent,
-  syncAllTasksToGoogleCalendar as syncAllTasksGcal,
   listGoogleCalendarEvents,
   inferCategory,
   extractDueDateFromGoogleEvent,
@@ -359,6 +358,23 @@ export async function getTaskStats(): Promise<TaskStats> {
   };
 }
 
+function extractLinkedGoogleEventId(task: Pick<Task, "google_event_id" | "description">): string | null {
+  if (task.google_event_id) return task.google_event_id;
+  if (task.description) {
+    const match = task.description.match(/<!--gcal:([^>]+)-->/);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+
+async function persistGoogleEventId(taskId: string, eventId: string): Promise<void> {
+  try {
+    await supabase.from(TABLE).update({ google_event_id: eventId }).eq("id", taskId);
+  } catch {
+    // Abaikan jika kolom google_event_id belum dimigrasi di tabel Supabase
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Write                                                                     */
 /* -------------------------------------------------------------------------- */
@@ -429,14 +445,7 @@ export async function createTask(input: CreateTaskInput): Promise<Task> {
       if (gcal.success && gcal.eventId) {
         created.google_event_id = gcal.eventId;
         created._gcal_link = gcal.htmlLink || null;
-        try {
-          await supabase
-            .from(TABLE)
-            .update({ google_event_id: gcal.eventId })
-            .eq("id", created.id);
-        } catch {
-          // Abaikan jika kolom google_event_id belum dimigrasi di tabel Supabase
-        }
+        await persistGoogleEventId(created.id, gcal.eventId);
       } else if (!gcal.success) {
         created._gcal_error = gcal.error || gcal.message || "Gagal sinkronisasi kalender";
       }
@@ -515,14 +524,20 @@ export async function updateTask(id: string, input: UpdateTaskInput): Promise<Ta
   const updated = data as Task;
   notifyTasksChanged();
 
-  // Integrasi Google Calendar: perbarui event kalender jika sync diaktifkan
+  // Integrasi Google Calendar: perbarui atau buat event kalender jika sync diaktifkan
   if (input.sync_to_calendar !== false) {
     try {
       if (updated.due_date) {
-        const gcal = await updateCalendarEvent(updated, updated.google_event_id || id);
+        const linkedEventId = extractLinkedGoogleEventId(updated);
+        const gcal = linkedEventId
+          ? await updateCalendarEvent(updated, linkedEventId)
+          : await createCalendarEvent(updated);
         if (gcal.success && gcal.eventId) {
           updated.google_event_id = gcal.eventId;
           updated._gcal_link = gcal.htmlLink || null;
+          if (gcal.eventId !== linkedEventId) {
+            await persistGoogleEventId(updated.id, gcal.eventId);
+          }
         } else if (!gcal.success) {
           updated._gcal_error = gcal.error || gcal.message;
         }
@@ -614,11 +629,65 @@ export async function syncTaskToGoogleCalendar(
 }
 
 /**
- * Menyinkronkan semua tugas yang memiliki tenggat (due_date) ke Google Calendar.
+ * Menyinkronkan semua tugas yang memiliki tenggat (due_date) ke Google Calendar
+ * dan menyimpan google_event_id kembali ke Supabase agar tidak terjadi duplikasi.
  */
-export async function syncAllTasksToGoogleCalendar(): Promise<GoogleCalendarSyncSummary> {
+export async function syncAllTasksToGoogleCalendar(options?: {
+  onlyUnlinked?: boolean;
+}): Promise<GoogleCalendarSyncSummary> {
   const tasks = await getTasks();
-  return syncAllTasksGcal(tasks);
+  const candidates = tasks.filter(task => {
+    if (!task.due_date) return false;
+    if (options?.onlyUnlinked && extractLinkedGoogleEventId(task)) return false;
+    return true;
+  });
+
+  let synced = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  for (const task of candidates) {
+    try {
+      const linkedEventId = extractLinkedGoogleEventId(task);
+      const res = linkedEventId
+        ? await updateCalendarEvent(task, linkedEventId)
+        : await createCalendarEvent(task);
+
+      if (res.success) {
+        synced++;
+        if (res.eventId && res.eventId !== linkedEventId) {
+          await persistGoogleEventId(task.id, res.eventId);
+        }
+      } else {
+        failed++;
+        if (res.error) errors.push(`${task.title}: ${res.error}`);
+      }
+    } catch (e: unknown) {
+      failed++;
+      errors.push(`${task.title}: ${e instanceof Error ? e.message : "Unknown error"}`);
+    }
+  }
+
+  try {
+    await fetch("/api/calendar/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tasksCount: synced }),
+    });
+  } catch {
+    // Abaikan jika gagal memperbarui cookie timestamp
+  }
+
+  if (synced > 0) {
+    notifyTasksChanged();
+  }
+
+  return {
+    total: candidates.length,
+    synced,
+    failed,
+    errors,
+  };
 }
 
 /**

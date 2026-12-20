@@ -58,13 +58,19 @@ async function handleGoogleOAuthCallback(request: Request) {
     const tokens = await tokenRes.json();
     const { access_token, refresh_token, expires_in } = tokens;
 
-    // Simpan refresh_token ke .env.local jika tersedia untuk akses server-side
+    // Simpan refresh_token ke .env.local atau .env jika tersedia untuk akses server-side
     if (refresh_token) {
       try {
         const fs = await import("fs");
         const path = await import("path");
-        const envPath = path.join(process.cwd(), ".env.local");
-        if (fs.existsSync(envPath)) {
+        const envLocalPath = path.join(process.cwd(), ".env.local");
+        const envDefaultPath = path.join(process.cwd(), ".env");
+        const envPath = fs.existsSync(envLocalPath)
+          ? envLocalPath
+          : fs.existsSync(envDefaultPath)
+            ? envDefaultPath
+            : null;
+        if (envPath) {
           let envContent = fs.readFileSync(envPath, "utf-8");
           if (envContent.includes("GOOGLE_REFRESH_TOKEN=")) {
             envContent = envContent.replace(
@@ -75,7 +81,7 @@ async function handleGoogleOAuthCallback(request: Request) {
           }
         }
       } catch {
-        // Abaikan jika tidak dapat menulis ke file .env.local
+        // Abaikan jika tidak dapat menulis ke file .env
       }
     }
 

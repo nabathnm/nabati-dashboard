@@ -278,6 +278,10 @@ export async function updateCalendarEvent(
       };
     }
 
+    if (apiRes.status === 404 || apiRes.status === 400) {
+      return createCalendarEvent(task);
+    }
+
     return {
       success: false,
       error: result.error || "Gagal memperbarui kalender",

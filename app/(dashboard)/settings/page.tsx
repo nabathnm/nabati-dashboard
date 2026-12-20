@@ -38,10 +38,13 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { getTasks, pullTasksFromGoogleCalendar } from "@/lib/services/task-service";
+import {
+  pullTasksFromGoogleCalendar,
+  syncAllTasksToGoogleCalendar,
+} from "@/lib/services/task-service";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import type { Task, TaskCategory } from "@/types/task";
+import type { TaskCategory } from "@/types/task";
 
 type GoogleStatus = {
   connected: boolean;
@@ -307,47 +310,36 @@ export default function SettingsPage() {
     }
   }
 
-  // Sinkronkan data Task ke Google Calendar
+  // Sinkronkan data Task ke Google Calendar (push nyata via /api/calendar/events)
   async function handleSyncTasksToCalendar() {
     setSyncingCalendar(true);
     try {
-      // Ambil daftar task aktif dari service
-      let taskList: Task[] = [];
-      try {
-        taskList = await getTasks({ is_completed: false });
-      } catch {
-        taskList = [];
-      }
-
-      const tasksWithDeadline = taskList.filter(t => t.due_date);
-
-      // Panggil endpoint sinkronisasi kalender
-      const res = await fetch("/api/calendar/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          calendarSyncEnabled: autoSyncTask,
-          tasksCount: tasksWithDeadline.length,
-        }),
-      });
-
-      if (res.ok) {
-        const result = await res.json();
-        setStatus(prev => ({
-          ...prev,
-          lastSyncedAt: result.syncedAt,
-        }));
-        toast.success(
-          `Sinkronisasi selesai! ${tasksWithDeadline.length} tugas ber-deadline diselaraskan dengan Google Calendar.`
-        );
-      } else {
-        throw new Error("Gagal menyinkronkan tugas ke kalender.");
-      }
-    } catch {
-      // Mock demo feedback jika offline
+      const summary = await syncAllTasksToGoogleCalendar();
       const now = new Date().toISOString();
-      setStatus(prev => ({ ...prev, lastSyncedAt: now }));
-      toast.success("Tugas Anda berhasil disinkronkan ke jadwal Google Calendar!");
+      setStatus(prev => ({
+        ...prev,
+        lastSyncedAt: now,
+      }));
+
+      if (summary.errors.length > 0) {
+        toast.error(
+          `Sebagian gagal disinkronkan (${summary.failed}/${summary.total}): ${summary.errors[0]}`
+        );
+      }
+
+      if (summary.total === 0) {
+        toast.info("Tidak ada tugas dengan tenggat waktu untuk dikirim ke Google Calendar.");
+      } else if (summary.synced > 0) {
+        toast.success(
+          `Berhasil mengirim ${summary.synced} dari ${summary.total} tugas ke Google Calendar.`
+        );
+      }
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyinkronkan tugas ke Google Calendar."
+      );
     } finally {
       setSyncingCalendar(false);
     }

@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { getErrorMessage, useTasks } from "@/hooks/use-task";
-import { pullTasksFromGoogleCalendar } from "@/lib/services/task-service";
+import {
+  pullTasksFromGoogleCalendar,
+  syncAllTasksToGoogleCalendar,
+} from "@/lib/services/task-service";
 import type { Task, TaskCategory, TaskFilters } from "@/types/task";
 import { toast } from "sonner";
 
@@ -188,17 +191,27 @@ export default function TaskViewSwitcher() {
     setIsSyncingGoogle(true);
     try {
       const summary = await pullTasksFromGoogleCalendar({ referenceDate: currentMonth });
+      const pushSummary = await syncAllTasksToGoogleCalendar({ onlyUnlinked: true });
       await refresh();
 
-      if (summary.errors && summary.errors.length > 0) {
-        toast.error(`Peringatan sinkronisasi: ${summary.errors.join(", ")}`);
+      const allErrors = [...(summary.errors || []), ...(pushSummary.errors || [])];
+      if (allErrors.length > 0) {
+        toast.error(`Peringatan sinkronisasi: ${allErrors.join(", ")}`);
       }
 
-      if (summary.imported > 0 || summary.updated > 0 || summary.deleted > 0) {
+      if (
+        summary.imported > 0 ||
+        summary.updated > 0 ||
+        summary.deleted > 0 ||
+        pushSummary.synced > 0
+      ) {
         const parts: string[] = [];
         if (summary.imported > 0) parts.push(`${summary.imported} event baru diimpor`);
         if (summary.updated > 0) parts.push(`${summary.updated} diperbarui`);
         if (summary.deleted > 0) parts.push(`${summary.deleted} dihapus`);
+        if (pushSummary.synced > 0) {
+          parts.push(`${pushSummary.synced} tugas dikirim ke Google Calendar`);
+        }
 
         // Cek apakah ada tugas yang diimpor di luar bulan yang sedang ditampilkan pada kalender
         const currentMonthKey = format(currentMonth, "yyyy-MM");
