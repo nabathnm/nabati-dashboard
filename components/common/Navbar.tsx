@@ -8,7 +8,6 @@ import {
   Briefcase,
   Calendar,
   CheckCircle2,
-  ChevronDown,
   Cpu,
   FilePlus,
   Folder,
@@ -262,144 +261,144 @@ export default function Navbar({
           )}
         >
           {/* ================================================================ */}
-          {/* KIRI: BRAND / WORKSPACE                                          */}
-          {/* ================================================================ */}
-          <Link
-            href="/dashboard"
-            className="text-xs sm:text-sm font-bold tracking-tight truncate max-w-[120px] sm:max-w-[160px] text-foreground hover:opacity-80 transition-opacity rounded-md px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            GrowthMew
-          </Link>
-
-          {/* ================================================================ */}
           {/* TENGAH: FLOATING PILL NAVIGATION CONTAINER (DESKTOP / TABLET)     */}
           {/* ================================================================ */}
-          <nav
-            aria-label="Navigasi Utama"
-            className="hidden md:flex items-center gap-1 rounded-full border border-border/70 bg-muted/75 p-1"
-          >
-            {navItems.map(item => {
-              const Icon = item.icon;
+          <div className="flex gap-4 items-center">
+            <Link
+              href="/dashboard"
+              className="text-xs sm:text-sm font-bold tracking-tight truncate max-w-[120px] sm:max-w-[160px] text-foreground hover:opacity-80 transition-opacity rounded-md px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:text-xl "
+            >
+              GrowthMew
+            </Link>
+            <nav
+              aria-label="Navigasi Utama"
+              className="hidden md:flex items-center gap-1 rounded-full border border-border/70 bg-muted/75 p-1"
+            >
+              {navItems.map(item => {
+                const Icon = item.icon;
 
-              if (item.isActive) {
+                if (item.isActive) {
+                  return (
+                    <Link
+                      key={item.url}
+                      href={item.url}
+                      aria-current="page"
+                      className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground px-3.5 lg:px-4 text-xs font-semibold shadow-xs transition-all duration-300 ease-out whitespace-nowrap"
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                      {item.badgeCount > 0 && (
+                        <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white leading-none">
+                          {item.badgeCount > 99 ? "99+" : item.badgeCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                }
+
                 return (
                   <Link
                     key={item.url}
                     href={item.url}
-                    aria-current="page"
-                    className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground px-3.5 lg:px-4 text-xs font-semibold shadow-xs transition-all whitespace-nowrap"
+                    aria-label={item.label}
+                    className="group relative inline-flex h-9 items-center rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:bg-background/80 hover:text-foreground hover:px-3.5 focus-visible:px-3.5 focus-visible:bg-background/80 focus-visible:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring transition-all duration-300 ease-out cursor-pointer"
                   >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{item.label}</span>
+                    <Icon
+                      className="size-4 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
+                      aria-hidden="true"
+                    />
+
+                    {/* Container teks yang melebar mulus + efek fade & geser */}
+                    <span className="grid grid-cols-[0fr] opacity-0 transition-all duration-300 ease-out group-hover:grid-cols-[1fr] group-hover:opacity-100 group-focus-visible:grid-cols-[1fr] group-focus-visible:opacity-100">
+                      <span className="overflow-hidden whitespace-nowrap pl-0 -translate-x-1 transition-all duration-300 ease-out group-hover:pl-2 group-hover:translate-x-0 group-focus-visible:pl-2 group-focus-visible:translate-x-0">
+                        {item.label}
+                      </span>
+                    </span>
+
                     {item.badgeCount > 0 && (
-                      <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white leading-none">
+                      <span className="absolute -top-0.5 -right-0.5 flex min-w-[17px] h-[17px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white leading-none border-2 border-card transition-transform duration-300 ease-out">
                         {item.badgeCount > 99 ? "99+" : item.badgeCount}
                       </span>
                     )}
                   </Link>
                 );
-              }
+              })}
 
-              return (
-                <Tooltip key={item.url}>
-                  <TooltipTrigger
-                    render={
-                      <Link
-                        href={item.url}
-                        aria-label={item.label}
-                        className="relative inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer"
-                      >
-                        <Icon className="size-4" aria-hidden="true" />
-                        {item.badgeCount > 0 && (
-                          <span className="absolute -top-0.5 -right-0.5 flex min-w-[17px] h-[17px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white leading-none border-2 border-card">
-                            {item.badgeCount > 99 ? "99+" : item.badgeCount}
-                          </span>
-                        )}
-                      </Link>
-                    }
-                  />
-                  <TooltipContent side="bottom" sideOffset={8}>
-                    {item.label}
-                  </TooltipContent>
-                </Tooltip>
-              );
-            })}
-
-            {/* Item ke-5: Portfolio Direct Link + Submenu Dropdown (Projects, Tools, Experiences) */}
-            <div
-              className={cn(
-                "inline-flex items-center rounded-full transition-all",
-                isPortfolioActive &&
-                  "h-9 bg-foreground text-background dark:bg-primary dark:text-primary-foreground shadow-xs"
-              )}
-            >
-              {isPortfolioActive ? (
-                <Link
-                  href="/portfolio"
-                  aria-current={pathname === "/portfolio" ? "page" : undefined}
-                  className="inline-flex h-full items-center gap-2 rounded-l-full pl-3.5 lg:pl-4 pr-1.5 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Briefcase className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{activePortfolioLabel}</span>
-                </Link>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Link
-                        href="/portfolio"
-                        aria-label="Portfolio"
-                        className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Briefcase className="size-4 shrink-0" aria-hidden="true" />
-                      </Link>
-                    }
-                  />
-                  <TooltipContent side="bottom" sideOffset={8}>
-                    Portfolio
-                  </TooltipContent>
-                </Tooltip>
-              )}
-
-              <DropdownMenu modal={false}>
-                <DropdownMenuContent
-                  align="center"
-                  sideOffset={8}
-                  className="w-52 rounded-xl p-1.5"
-                >
-                  <DropdownMenuLinkItem
-                    render={<Link href="/portfolio" />}
-                    className={cn(
-                      "cursor-pointer py-2 rounded-lg",
-                      pathname === "/portfolio" &&
-                        "bg-accent font-semibold text-accent-foreground"
-                    )}
+              {/* Item ke-5: Portfolio Direct Link + Submenu Dropdown */}
+              <div
+                className={cn(
+                  "inline-flex items-center rounded-full transition-all duration-300 ease-out",
+                  isPortfolioActive &&
+                    "h-9 bg-foreground text-background dark:bg-primary dark:text-primary-foreground shadow-xs"
+                )}
+              >
+                {isPortfolioActive ? (
+                  <Link
+                    href="/portfolio"
+                    aria-current={pathname === "/portfolio" ? "page" : undefined}
+                    className="inline-flex h-full items-center gap-2 rounded-full px-3.5 lg:px-4 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <Briefcase className="mr-2 size-4 text-muted-foreground" />
-                    <span>Semua Portfolio</span>
-                  </DropdownMenuLinkItem>
-                  <DropdownMenuSeparator />
-                  {PORTFOLIO_ITEMS.map(item => {
-                    const Icon = item.icon;
-                    const activeSub = pathname.startsWith(item.url);
-                    return (
-                      <DropdownMenuLinkItem
-                        key={item.url}
-                        render={<Link href={item.url} />}
-                        className={cn(
-                          "cursor-pointer py-2 rounded-lg",
-                          activeSub && "bg-accent font-semibold text-accent-foreground"
-                        )}
-                      >
-                        <Icon className="mr-2 size-4 text-muted-foreground" />
-                        <span>{item.title}</span>
-                      </DropdownMenuLinkItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </nav>
+                    <Briefcase className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{activePortfolioLabel}</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href="/portfolio"
+                    aria-label="Portfolio"
+                    className="group relative inline-flex h-9 items-center rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:bg-background/80 hover:text-foreground hover:px-3.5 focus-visible:px-3.5 focus-visible:bg-background/80 focus-visible:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring transition-all duration-300 ease-out cursor-pointer"
+                  >
+                    <Briefcase
+                      className="size-4 shrink-0 transition-transform duration-300 ease-out group-hover:scale-105"
+                      aria-hidden="true"
+                    />
+                    <span className="grid grid-cols-[0fr] opacity-0 transition-all duration-300 ease-out group-hover:grid-cols-[1fr] group-hover:opacity-100 group-focus-visible:grid-cols-[1fr] group-focus-visible:opacity-100">
+                      <span className="overflow-hidden whitespace-nowrap pl-0 -translate-x-1 transition-all duration-300 ease-out group-hover:pl-2 group-hover:translate-x-0 group-focus-visible:pl-2 group-focus-visible:translate-x-0">
+                        Portfolio
+                      </span>
+                    </span>
+                  </Link>
+                )}
+
+                <DropdownMenu modal={false}>
+                  <DropdownMenuContent
+                    align="center"
+                    sideOffset={8}
+                    className="w-52 rounded-xl p-1.5"
+                  >
+                    <DropdownMenuLinkItem
+                      render={<Link href="/portfolio" />}
+                      className={cn(
+                        "cursor-pointer py-2 rounded-lg",
+                        pathname === "/portfolio" &&
+                          "bg-accent font-semibold text-accent-foreground"
+                      )}
+                    >
+                      <Briefcase className="mr-2 size-4 text-muted-foreground" />
+                      <span>Semua Portfolio</span>
+                    </DropdownMenuLinkItem>
+                    <DropdownMenuSeparator />
+                    {PORTFOLIO_ITEMS.map(item => {
+                      const Icon = item.icon;
+                      const activeSub = pathname.startsWith(item.url);
+                      return (
+                        <DropdownMenuLinkItem
+                          key={item.url}
+                          render={<Link href={item.url} />}
+                          className={cn(
+                            "cursor-pointer py-2 rounded-lg",
+                            activeSub && "bg-accent font-semibold text-accent-foreground"
+                          )}
+                        >
+                          <Icon className="mr-2 size-4 text-muted-foreground" />
+                          <span>{item.title}</span>
+                        </DropdownMenuLinkItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </nav>
+          </div>
 
           {/* ================================================================ */}
           {/* KANAN: + BUAT, CARI (⌘K), NOTIFIKASI, TEMA, DAN PROFIL          */}

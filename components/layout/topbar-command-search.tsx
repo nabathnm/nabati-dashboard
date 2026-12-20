@@ -254,20 +254,22 @@ export function TopbarCommandSearch({
 
     const normalizedQuery = query.trim().toLowerCase();
 
-    const filteredPages = pageItems.filter((item) => {
+    const filteredPages = pageItems.filter(item => {
       if (!normalizedQuery) return true;
-      const haystack = `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`.toLowerCase();
+      const haystack =
+        `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`.toLowerCase();
       return haystack.includes(normalizedQuery);
     });
 
-    const filteredActions = quickActionItems.filter((item) => {
+    const filteredActions = quickActionItems.filter(item => {
       if (!normalizedQuery) return true;
-      const haystack = `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`.toLowerCase();
+      const haystack =
+        `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`.toLowerCase();
       return haystack.includes(normalizedQuery);
     });
 
     const filteredTasks: SearchItem[] = tasks
-      .filter((task) => {
+      .filter(task => {
         if (!normalizedQuery) return false;
         return (
           task.title.toLowerCase().includes(normalizedQuery) ||
@@ -276,7 +278,7 @@ export function TopbarCommandSearch({
         );
       })
       .slice(0, 5)
-      .map((task) => ({
+      .map(task => ({
         id: `task-${task.id}`,
         group: "Tugas Aktif",
         title: task.title,
@@ -286,7 +288,7 @@ export function TopbarCommandSearch({
       }));
 
     const filteredNotes: SearchItem[] = notes
-      .filter((note) => {
+      .filter(note => {
         if (!normalizedQuery) return false;
         return (
           note.title.toLowerCase().includes(normalizedQuery) ||
@@ -295,7 +297,7 @@ export function TopbarCommandSearch({
         );
       })
       .slice(0, 5)
-      .map((note) => ({
+      .map(note => ({
         id: `note-${note.id}`,
         group: "Catatan",
         title: note.title || "Dokumen Tanpa Judul",
@@ -304,7 +306,9 @@ export function TopbarCommandSearch({
         action: () => {
           handleOpenChange(false);
           if (pathname.startsWith("/notes")) {
-            window.dispatchEvent(new CustomEvent("nabatu:open-note", { detail: { id: note.id } }));
+            window.dispatchEvent(
+              new CustomEvent("nabatu:open-note", { detail: { id: note.id } })
+            );
           } else {
             router.push(`/notes?noteId=${encodeURIComponent(note.id)}`);
           }
@@ -330,10 +334,12 @@ export function TopbarCommandSearch({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setSelectedIndex((prev) => (items.length > 0 ? (prev + 1) % items.length : 0));
+      setSelectedIndex(prev => (items.length > 0 ? (prev + 1) % items.length : 0));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setSelectedIndex((prev) => (items.length > 0 ? (prev - 1 + items.length) % items.length : 0));
+      setSelectedIndex(prev =>
+        items.length > 0 ? (prev - 1 + items.length) % items.length : 0
+      );
     } else if (e.key === "Enter" && items[safeSelectedIndex]) {
       e.preventDefault();
       items[safeSelectedIndex].action();
@@ -362,12 +368,15 @@ export function TopbarCommandSearch({
 
         {/* Search Input Header */}
         <div className="flex items-center gap-3 border-b border-border px-4 py-3.5">
-          <Search className="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="size-4.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => {
+            onChange={e => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
@@ -376,7 +385,9 @@ export function TopbarCommandSearch({
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
             aria-label="Kata kunci pencarian"
           />
-          {loading && <Loader2 className="size-4 animate-spin text-muted-foreground shrink-0" />}
+          {loading && (
+            <Loader2 className="size-4 animate-spin text-muted-foreground shrink-0" />
+          )}
           {query && (
             <button
               type="button"
@@ -413,7 +424,7 @@ export function TopbarCommandSearch({
                   {groupName}
                 </p>
                 <div className="space-y-0.5">
-                  {groupItems.map((item) => {
+                  {groupItems.map(item => {
                     flatCursor += 1;
                     const idx = flatCursor;
                     const Icon = item.icon;
@@ -459,12 +470,6 @@ export function TopbarCommandSearch({
               </div>
             ))
           )}
-        </div>
-
-        {/* Keyboard Hint Footer */}
-        <div className="flex items-center justify-between border-t border-border/70 bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
-          <span>Gunakan panah atas/bawah dan Enter untuk memilih</span>
-          <span className="hidden sm:inline font-mono">⌘K</span>
         </div>
       </DialogContent>
     </Dialog>
