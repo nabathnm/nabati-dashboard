@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Note, NoteCategory, NoteTemplate } from "@/types/note";
 import {
   cleanupDuplicateNotes,
@@ -32,10 +32,8 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
-  FilePlus,
   FileText,
   Folder,
-  FolderOpen,
   Grid2X2,
   List as ListIcon,
   Plus,
@@ -46,11 +44,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/lib/supabase";
 
 export default function NotesPage() {
   const [allNotes, setAllNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
+  const [referenceNow, setReferenceNow] = useState<number>(0);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
 
   // Layout mode: "drive" (Google Drive file explorer) or "docs" (Google Docs document editor)
@@ -73,9 +71,31 @@ export default function NotesPage() {
 
   // Templates modal
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
-  const [userInitial, setUserInitial] = useState<string>("U");
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const handledUrlActionRef = useRef(false);
+
+  // Create Blank Google Doc
+  const handleCreateNote = useCallback(
+    async (categoryChoice?: NoteCategory) => {
+      try {
+        const targetCat =
+          categoryChoice || (activeCategory !== "All" ? activeCategory : "Kuliah");
+        const newNote = await createNote({
+          title: "Dokumen Tanpa Judul",
+          content: "",
+          category: targetCat,
+          icon: "📄",
+        });
+        setSelectedNote(newNote);
+        setLayoutMode("docs");
+        toast.success("Dokumen baru dibuat!");
+      } catch {
+        toast.error("Gagal membuat dokumen");
+      }
+    },
+    [activeCategory]
+  );
 
   // Keyboard shortcut: Cmd+F or Ctrl+F focuses search input
   useEffect(() => {
@@ -89,28 +109,68 @@ export default function NotesPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Fetch current user initial
+  // Listen to quick-create and command-search events when already on /notes
   useEffect(() => {
-    async function loadUser() {
-      try {
-        const { data } = await supabase.auth.getUser();
-        if (data?.user?.email) {
-          setUserInitial(data.user.email.charAt(0).toUpperCase());
-        }
-      } catch {
-        // Ignore offline / unauthenticated
+    const onCreateNoteEvent = () => {
+      void handleCreateNote();
+    };
+    const onOpenNoteEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<{ id?: string }>;
+      const targetId = customEvent.detail?.id;
+      if (!targetId) return;
+      const found = allNotes.find((n) => n.id === targetId);
+      if (found) {
+        setSelectedNote(found);
+        setLayoutMode("docs");
+      }
+    };
+
+    window.addEventListener("nabatu:create-note", onCreateNoteEvent);
+    window.addEventListener("nabatu:open-note", onOpenNoteEvent);
+    return () => {
+      window.removeEventListener("nabatu:create-note", onCreateNoteEvent);
+      window.removeEventListener("nabatu:open-note", onOpenNoteEvent);
+    };
+  }, [allNotes, handleCreateNote]);
+
+  // Handle ?new=1 or ?noteId=... deep link from topbar
+  useEffect(() => {
+    if (loading || handledUrlActionRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const shouldCreate = params.get("new") === "1";
+    const noteIdParam = params.get("noteId");
+
+    if (!shouldCreate && !noteIdParam) return;
+    handledUrlActionRef.current = true;
+    window.history.replaceState({}, "", window.location.pathname);
+
+    if (shouldCreate) {
+      const timer = setTimeout(() => {
+        void handleCreateNote();
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+
+    if (noteIdParam) {
+      const found = allNotes.find((n) => n.id === noteIdParam);
+      if (found) {
+        const timer = setTimeout(() => {
+          setSelectedNote(found);
+          setLayoutMode("docs");
+        }, 0);
+        return () => clearTimeout(timer);
       }
     }
-    loadUser();
-  }, []);
+  }, [loading, allNotes, handleCreateNote]);
 
   // Load all notes from Supabase / localStorage
-  const loadNotes = async () => {
+  const loadNotes = useCallback(async () => {
     try {
       const data = await getNotes({
         is_archived: activeTab === "archived" ? true : undefined,
       });
       setAllNotes(data);
+      setReferenceNow(Date.now());
 
       // Maintain selected note
       setSelectedNote((prev) => {
@@ -127,15 +187,46 @@ export default function NotesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
-    loadNotes();
+    let cancelled = false;
+
+    getNotes({
+      is_archived: activeTab === "archived" ? true : undefined,
+    })
+      .then((data) => {
+        if (cancelled) return;
+        setAllNotes(data);
+        setReferenceNow(Date.now());
+        setSelectedNote((prev) => {
+          if (!prev && data.length > 0) return data[0];
+          if (prev) {
+            const found = data.find((n) => n.id === prev.id);
+            return found || (data.length > 0 ? data[0] : null);
+          }
+          return null;
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error(err);
+        toast.error("Gagal memuat catatan");
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
     const unsubscribe = subscribeToNoteChanges(() => {
-      loadNotes();
+      void loadNotes();
     });
-    return () => unsubscribe();
-  }, [activeTab]);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [activeTab, loadNotes]);
 
   // Filtered and sorted notes
   const filteredNotes = useMemo(() => {
@@ -153,9 +244,9 @@ export default function NotesPage() {
       if (activeTab === "starred" && !note.is_pinned) return false;
       if (activeTab === "archived" && !note.is_archived) return false;
       if (activeTab !== "archived" && note.is_archived) return false;
-      if (activeTab === "recent") {
+      if (activeTab === "recent" && referenceNow > 0) {
         const updatedTime = new Date(note.updated_at).getTime();
-        const diffDays = (Date.now() - updatedTime) / (1000 * 60 * 60 * 24);
+        const diffDays = (referenceNow - updatedTime) / (1000 * 60 * 60 * 24);
         if (diffDays > 7) return false;
       }
 
@@ -174,7 +265,7 @@ export default function NotesPage() {
     });
 
     return list;
-  }, [allNotes, searchQuery, activeTab, activeCategory, sortBy]);
+  }, [allNotes, searchQuery, activeTab, activeCategory, sortBy, referenceNow]);
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -184,25 +275,6 @@ export default function NotesPage() {
     });
     return counts;
   }, [allNotes]);
-
-  // Create Blank Google Doc
-  const handleCreateNote = async (categoryChoice?: NoteCategory) => {
-    try {
-      const targetCat =
-        categoryChoice || (activeCategory !== "All" ? activeCategory : "Kuliah");
-      const newNote = await createNote({
-        title: "Dokumen Tanpa Judul",
-        content: "",
-        category: targetCat,
-        icon: "📄",
-      });
-      setSelectedNote(newNote);
-      setLayoutMode("docs");
-      toast.success("Dokumen baru dibuat!");
-    } catch {
-      toast.error("Gagal membuat dokumen");
-    }
-  };
 
   // Create Note from Template
   const handleSelectTemplate = async (template: NoteTemplate | null) => {
@@ -322,7 +394,7 @@ export default function NotesPage() {
   // If currently in Google Docs Document Editor Mode:
   if (layoutMode === "docs" && selectedNote) {
     return (
-      <div className="h-[calc(100vh-6rem)] -mt-2 -mx-4 sm:-mx-6 rounded-2xl overflow-hidden border border-border/70 shadow-xs">
+      <div className="h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-7.5rem)] w-full rounded-2xl overflow-hidden border border-border/70 shadow-xs">
         <GoogleDocsEditor
           note={selectedNote}
           onUpdateNote={handleUpdateNote}
@@ -337,7 +409,7 @@ export default function NotesPage() {
 
   // Google Drive File Explorer Mode:
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-6">
       {/* ==================================================================== */}
       {/* 1. GOOGLE DRIVE SEARCH BAR & TOP USER STATUS                         */}
       {/* ==================================================================== */}

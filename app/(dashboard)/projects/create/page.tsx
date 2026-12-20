@@ -114,23 +114,22 @@ export default function CreateProjectPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] px-6 py-8">
-      <div className="mx-auto max-w-4xl">
+    <div className="space-y-6">
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-6">
           <button
             type="button"
             onClick={() => router.back()}
-            className="mb-4 text-sm text-gray-500 hover:text-gray-900"
+            className="mb-4 text-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
           >
             ← Back
           </button>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Create Project
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Add a new project to your portfolio.
           </p>
         </div>
@@ -138,11 +137,11 @@ export default function CreateProjectPage() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Information */}
-          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs">
             <div className="mb-6">
-              <h2 className="text-base font-semibold text-gray-900">Basic Information</h2>
+              <h2 className="text-base font-semibold text-foreground">Basic Information</h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Provide the basic information about your project.
               </p>
             </div>
@@ -150,9 +149,9 @@ export default function CreateProjectPage() {
             <div className="space-y-5">
               {/* Name */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   Project Name
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="ml-1 text-destructive">*</span>
                 </label>
 
                 <input
@@ -161,13 +160,13 @@ export default function CreateProjectPage() {
                   onChange={e => handleChange("name", e.target.value)}
                   placeholder="e.g. Brawigo"
                   required
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   Description
                 </label>
 
@@ -176,20 +175,20 @@ export default function CreateProjectPage() {
                   onChange={e => handleChange("description", e.target.value)}
                   placeholder="Describe your project..."
                   rows={5}
-                  className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
               </div>
 
               {/* Category */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   Category
                 </label>
 
                 <select
                   value={form.category}
                   onChange={e => handleChange("category", e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 >
                   <option value="">Select category</option>
                   <option value="Web Development">Web Development</option>
@@ -205,11 +204,11 @@ export default function CreateProjectPage() {
           </section>
 
           {/* Features */}
-          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs">
             <div className="mb-6">
-              <h2 className="text-base font-semibold text-gray-900">Features</h2>
+              <h2 className="text-base font-semibold text-foreground">Features</h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Add the main features included in this project.
               </p>
             </div>
@@ -222,13 +221,13 @@ export default function CreateProjectPage() {
                     value={feature}
                     onChange={e => handleArrayChange("features", index, e.target.value)}
                     placeholder={`Feature ${index + 1}`}
-                    className="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                    className="flex-1 rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                   />
 
                   <button
                     type="button"
                     onClick={() => removeArrayItem("features", index)}
-                    className="rounded-lg border border-gray-300 px-3 text-gray-500 hover:bg-gray-50 hover:text-red-500"
+                    className="rounded-lg border border-border px-3 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer transition-colors"
                   >
                     ×
                   </button>
@@ -239,18 +238,18 @@ export default function CreateProjectPage() {
             <button
               type="button"
               onClick={() => addArrayItem("features")}
-              className="mt-4 text-sm font-medium text-gray-700 hover:text-gray-900"
+              className="mt-4 text-sm font-medium text-foreground/80 hover:text-foreground cursor-pointer"
             >
               + Add Feature
             </button>
           </section>
 
           {/* Tech Stack */}
-          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs">
             <div className="mb-6">
-              <h2 className="text-base font-semibold text-gray-900">Technology Stack</h2>
+              <h2 className="text-base font-semibold text-foreground">Technology Stack</h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Specify the technologies used to build this project.
               </p>
             </div>
@@ -265,13 +264,13 @@ export default function CreateProjectPage() {
                       handleArrayChange("tech_stacks", index, e.target.value)
                     }
                     placeholder={`Technology ${index + 1}`}
-                    className="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                    className="flex-1 rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                   />
 
                   <button
                     type="button"
                     onClick={() => removeArrayItem("tech_stacks", index)}
-                    className="rounded-lg border border-gray-300 px-3 text-gray-500 hover:bg-gray-50 hover:text-red-500"
+                    className="rounded-lg border border-border px-3 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer transition-colors"
                   >
                     ×
                   </button>
@@ -282,18 +281,18 @@ export default function CreateProjectPage() {
             <button
               type="button"
               onClick={() => addArrayItem("tech_stacks")}
-              className="mt-4 text-sm font-medium text-gray-700 hover:text-gray-900"
+              className="mt-4 text-sm font-medium text-foreground/80 hover:text-foreground cursor-pointer"
             >
               + Add Technology
             </button>
           </section>
 
           {/* Links */}
-          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs">
             <div className="mb-6">
-              <h2 className="text-base font-semibold text-gray-900">Project Links</h2>
+              <h2 className="text-base font-semibold text-foreground">Project Links</h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Add links related to your project.
               </p>
             </div>
@@ -301,7 +300,7 @@ export default function CreateProjectPage() {
             <div className="space-y-5">
               {/* Github */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   GitHub URL
                 </label>
 
@@ -310,13 +309,13 @@ export default function CreateProjectPage() {
                   value={form.github_url}
                   onChange={e => handleChange("github_url", e.target.value)}
                   placeholder="https://github.com/username/project"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
               </div>
 
               {/* Project URL */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   Project URL
                 </label>
 
@@ -325,13 +324,13 @@ export default function CreateProjectPage() {
                   value={form.project_url}
                   onChange={e => handleChange("project_url", e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
               </div>
 
               {/* Image URL */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-foreground">
                   Image URL
                 </label>
 
@@ -340,10 +339,10 @@ export default function CreateProjectPage() {
                   value={form.image_url}
                   onChange={e => handleChange("image_url", e.target.value)}
                   placeholder="https://example.com/project-image.png"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-1 focus:ring-ring"
                 />
 
-                <p className="mt-1.5 text-xs text-gray-400">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   Use a publicly accessible image URL.
                 </p>
               </div>
@@ -351,11 +350,11 @@ export default function CreateProjectPage() {
           </section>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pb-8">
+          <div className="flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => router.back()}
-              className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+              className="rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted cursor-pointer"
             >
               Cancel
             </button>
@@ -363,13 +362,12 @@ export default function CreateProjectPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? "Creating..." : "Create Project"}
             </button>
           </div>
         </form>
-      </div>
-    </main>
+    </div>
   );
 }

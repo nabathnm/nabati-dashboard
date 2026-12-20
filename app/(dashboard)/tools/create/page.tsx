@@ -97,7 +97,7 @@ export default function CreateToolPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div>
         <Button
@@ -213,7 +213,7 @@ export default function CreateToolPage() {
         </section>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pb-8">
+        <div className="flex justify-end gap-3">
           <Button
             type="button"
             variant="outline"

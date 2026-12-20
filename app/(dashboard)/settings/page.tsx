@@ -402,7 +402,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+    <div className="space-y-6">
       <PageHeader
         title="Pengaturan"
         description="Kelola akun, integrasi Google Calendar untuk tugas, koneksi Gmail, dan preferensi aplikasi Anda."

@@ -38,7 +38,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -495,6 +495,31 @@ export default function TransactionPage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatusMessage, setSyncStatusMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("new") === "1") {
+      window.history.replaceState({}, "", window.location.pathname);
+      timer = setTimeout(() => {
+        setEditingTransaction(null);
+        setActionError("");
+        setModalOpen(true);
+      }, 0);
+    }
+
+    const onOpenCreate = () => {
+      setEditingTransaction(null);
+      setActionError("");
+      setModalOpen(true);
+    };
+
+    window.addEventListener("nabatu:create-transaction", onOpenCreate);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("nabatu:create-transaction", onOpenCreate);
+    };
+  }, []);
+
   const dateRange = useMemo(() => getCurrentMonthRange(), []);
 
   const filters = useMemo(
@@ -709,8 +734,7 @@ export default function TransactionPage() {
   }
 
   return (
-    <div className="space-y-7 pb-10">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold text-primary">Keuangan pribadi</p>
@@ -1010,7 +1034,6 @@ export default function TransactionPage() {
             </>
           )}
         </section>
-      </div>
 
       {modalOpen && (
         <TransactionForm

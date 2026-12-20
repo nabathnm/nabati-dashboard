@@ -249,7 +249,7 @@ export default function EditProjectPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div>
         <Button
@@ -482,7 +482,7 @@ export default function EditProjectPage() {
         </section>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pb-8">
+        <div className="flex items-center justify-end gap-3">
           <Button
             type="button"
             variant="outline"
