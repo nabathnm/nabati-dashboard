@@ -141,11 +141,11 @@ export default function NotesPage() {
     const noteIdParam = params.get("noteId");
 
     if (!shouldCreate && !noteIdParam) return;
-    handledUrlActionRef.current = true;
-    window.history.replaceState({}, "", window.location.pathname);
 
     if (shouldCreate) {
       const timer = setTimeout(() => {
+        handledUrlActionRef.current = true;
+        window.history.replaceState({}, "", window.location.pathname);
         void handleCreateNote();
       }, 0);
       return () => clearTimeout(timer);
@@ -155,6 +155,8 @@ export default function NotesPage() {
       const found = allNotes.find((n) => n.id === noteIdParam);
       if (found) {
         const timer = setTimeout(() => {
+          handledUrlActionRef.current = true;
+          window.history.replaceState({}, "", window.location.pathname);
           setSelectedNote(found);
           setLayoutMode("docs");
         }, 0);

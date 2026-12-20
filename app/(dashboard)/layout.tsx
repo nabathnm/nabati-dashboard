@@ -1,5 +1,5 @@
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import Header from "@/components/common/header";
+import Navbar from "@/components/common/Navbar";
 import AuthGuard from "@/components/auth-guard";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <AuthGuard>
       <div className="flex min-h-svh w-full flex-col bg-background text-foreground">
-        <Header containerClassName={LAYOUT_CONTAINER} />
+        <Navbar containerClassName={LAYOUT_CONTAINER} />
         <main className={cn("flex-1", LAYOUT_CONTAINER, LAYOUT_VERTICAL_PADDING)}>
           {children}
         </main>

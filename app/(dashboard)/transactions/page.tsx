@@ -499,8 +499,8 @@ export default function TransactionPage() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const params = new URLSearchParams(window.location.search);
     if (params.get("new") === "1") {
-      window.history.replaceState({}, "", window.location.pathname);
       timer = setTimeout(() => {
+        window.history.replaceState({}, "", window.location.pathname);
         setEditingTransaction(null);
         setActionError("");
         setModalOpen(true);

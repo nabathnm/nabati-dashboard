@@ -55,6 +55,7 @@ export function useTasks(filters: TaskFilters = {}) {
 
   // Untuk mengabaikan respons lama (race condition) dan update setelah unmount
   const requestIdRef = useRef(0);
+  const suppressNotifyCountRef = useRef(0);
 
   // Key string agar objek filter baru dengan isi sama tidak memicu fetch ulang
   const filtersKey = JSON.stringify(filters);
@@ -89,7 +90,14 @@ export function useTasks(filters: TaskFilters = {}) {
     const requestId = ++reqIdRef.current;
     void fetchData(currentFilters, requestId);
 
+    const unsubscribe = subscribeToTaskChanges(() => {
+      if (suppressNotifyCountRef.current > 0) return;
+      const subReqId = ++reqIdRef.current;
+      void fetchData(currentFilters, subReqId);
+    });
+
     return () => {
+      unsubscribe();
       reqIdRef.current++;
     };
   }, [fetchData, filtersKey]);
@@ -98,11 +106,13 @@ export function useTasks(filters: TaskFilters = {}) {
   const mutate = useCallback(
     async <T>(action: () => Promise<T>): Promise<T> => {
       setIsMutating(true);
+      suppressNotifyCountRef.current += 1;
       try {
         const result = await action();
         await refresh({ silent: true });
         return result;
       } finally {
+        suppressNotifyCountRef.current = Math.max(0, suppressNotifyCountRef.current - 1);
         setIsMutating(false);
       }
     },

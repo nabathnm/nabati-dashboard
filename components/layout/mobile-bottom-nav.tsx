@@ -206,7 +206,7 @@ export function MobileBottomNav() {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    setTaskModalOpen(true);
+                    window.setTimeout(() => setTaskModalOpen(true), 0);
                   }}
                   className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-2xl bg-foreground text-background dark:bg-primary dark:text-primary-foreground p-2.5 text-xs font-semibold cursor-pointer"
                 >

@@ -70,13 +70,13 @@ const PORTFOLIO_ITEMS = [
   },
 ] as const;
 
-interface HeaderProps {
+interface NavbarProps {
   containerClassName?: string;
 }
 
-export default function Header({
+export default function Navbar({
   containerClassName = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8",
-}: HeaderProps) {
+}: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -205,22 +205,6 @@ export default function Header({
     router.push("/login");
   };
 
-  const handleCreateNoteAction = () => {
-    if (pathname.startsWith("/notes")) {
-      window.dispatchEvent(new CustomEvent("nabatu:create-note"));
-    } else {
-      router.push("/notes?new=1");
-    }
-  };
-
-  const handleCreateTransactionAction = () => {
-    if (pathname.startsWith("/transactions")) {
-      window.dispatchEvent(new CustomEvent("nabatu:create-transaction"));
-    } else {
-      router.push("/transactions?new=1");
-    }
-  };
-
   const isPortfolioActive =
     pathname === "/portfolio" ||
     pathname.startsWith("/projects") ||
@@ -278,90 +262,14 @@ export default function Header({
           )}
         >
           {/* ================================================================ */}
-          {/* KIRI: BRAND / WORKSPACE SELECTOR PILL                            */}
+          {/* KIRI: BRAND / WORKSPACE                                          */}
           {/* ================================================================ */}
-          <DropdownMenu modal={false}>
-            <span className="text-xs sm:text-sm font-bold tracking-tight truncate max-w-[120px] sm:max-w-[160px]">
-              GrowthMew
-            </span>
-
-            <DropdownMenuContent align="start" className="w-56 rounded-xl p-1.5">
-              <DropdownMenuLabel className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-                Workspace
-              </DropdownMenuLabel>
-              <DropdownMenuLinkItem
-                render={<Link href="/dashboard" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Home className="mr-2 size-4 text-muted-foreground" />
-                <span>Beranda</span>
-              </DropdownMenuLinkItem>
-              <DropdownMenuLinkItem
-                render={<Link href="/notes" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Folder className="mr-2 size-4 text-muted-foreground" />
-                <span>Catatan</span>
-              </DropdownMenuLinkItem>
-              <DropdownMenuLinkItem
-                render={<Link href="/tasks" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Calendar className="mr-2 size-4 text-muted-foreground" />
-                <span>Tugas & Jadwal</span>
-              </DropdownMenuLinkItem>
-              <DropdownMenuLinkItem
-                render={<Link href="/transactions" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Wallet2 className="mr-2 size-4 text-muted-foreground" />
-                <span>Keuangan</span>
-              </DropdownMenuLinkItem>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuLabel className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-                Portfolio
-              </DropdownMenuLabel>
-              <DropdownMenuLinkItem
-                render={<Link href="/portfolio" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Briefcase className="mr-2 size-4 text-muted-foreground" />
-                <span>Semua Portfolio</span>
-              </DropdownMenuLinkItem>
-              {PORTFOLIO_ITEMS.map(item => {
-                const Icon = item.icon;
-                return (
-                  <DropdownMenuLinkItem
-                    key={item.url}
-                    render={<Link href={item.url} />}
-                    className="cursor-pointer py-2 rounded-lg"
-                  >
-                    <Icon className="mr-2 size-4 text-muted-foreground" />
-                    <span>{item.title}</span>
-                  </DropdownMenuLinkItem>
-                );
-              })}
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuLinkItem
-                render={<Link href="/settings" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <SlidersHorizontal className="mr-2 size-4 text-muted-foreground" />
-                <span>Pengaturan</span>
-              </DropdownMenuLinkItem>
-              <DropdownMenuLinkItem
-                render={<Link href="/email" />}
-                className="cursor-pointer py-2 rounded-lg"
-              >
-                <Mail className="mr-2 size-4 text-muted-foreground" />
-                <span>Integrasi Email</span>
-              </DropdownMenuLinkItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Link
+            href="/dashboard"
+            className="text-xs sm:text-sm font-bold tracking-tight truncate max-w-[120px] sm:max-w-[160px] text-foreground hover:opacity-80 transition-opacity rounded-md px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            GrowthMew
+          </Link>
 
           {/* ================================================================ */}
           {/* TENGAH: FLOATING PILL NAVIGATION CONTAINER (DESKTOP / TABLET)     */}
@@ -513,14 +421,15 @@ export default function Header({
           {/* KANAN: + BUAT, CARI (⌘K), NOTIFIKASI, TEMA, DAN PROFIL          */}
           {/* ================================================================ */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* + Buat Quick Create Dropdown (Desktop/Tablet) */}
+            {/* + Buat Quick Create Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger
-                className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground hover:opacity-90 px-3.5 lg:px-4 text-xs font-semibold transition-all cursor-pointer shadow-2xs shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex size-9 sm:size-auto sm:h-10 items-center justify-center sm:gap-1.5 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground hover:opacity-90 sm:px-3.5 lg:px-4 text-xs font-semibold transition-all cursor-pointer shadow-2xs shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Buat item baru"
+                title="Buat item baru"
               >
                 <Plus className="size-4 shrink-0" aria-hidden="true" />
-                <span>Buat</span>
+                <span className="hidden sm:inline">Buat</span>
               </DropdownMenuTrigger>
 
               <DropdownMenuContent
@@ -532,26 +441,48 @@ export default function Header({
                   Buat Cepat
                 </DropdownMenuLabel>
                 <DropdownMenuItem
-                  onClick={() => setTaskModalOpen(true)}
+                  onClick={() => {
+                    window.setTimeout(() => setTaskModalOpen(true), 0);
+                  }}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Calendar className="mr-2 size-4 text-primary" />
                   <span>Tugas Baru</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleCreateNoteAction}
+                <DropdownMenuLinkItem
+                  render={
+                    <Link
+                      href="/notes?new=1"
+                      onClick={e => {
+                        if (pathname.startsWith("/notes")) {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent("nabatu:create-note"));
+                        }
+                      }}
+                    />
+                  }
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <FilePlus className="mr-2 size-4 text-blue-600 dark:text-blue-400" />
                   <span>Catatan Baru</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleCreateTransactionAction}
+                </DropdownMenuLinkItem>
+                <DropdownMenuLinkItem
+                  render={
+                    <Link
+                      href="/transactions?new=1"
+                      onClick={e => {
+                        if (pathname.startsWith("/transactions")) {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent("nabatu:create-transaction"));
+                        }
+                      }}
+                    />
+                  }
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Wallet2 className="mr-2 size-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Catat Transaksi</span>
-                </DropdownMenuItem>
+                </DropdownMenuLinkItem>
 
                 <DropdownMenuSeparator />
 
@@ -779,7 +710,9 @@ export default function Header({
         <TopbarCommandSearch
           open={searchOpen}
           onOpenChange={setSearchOpen}
-          onOpenNewTask={() => setTaskModalOpen(true)}
+          onOpenNewTask={() => {
+            window.setTimeout(() => setTaskModalOpen(true), 0);
+          }}
         />
         <TaskModal
           open={taskModalOpen}
