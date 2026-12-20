@@ -2,7 +2,6 @@
 import { supabase } from "@/lib/supabase";
 import type {
   GoogleCalendarEvent,
-  GoogleCalendarPullSummary,
   GoogleCalendarSyncResult,
   GoogleCalendarSyncSummary,
   Task,
@@ -86,14 +85,12 @@ export function buildCalendarEventPayload(task: Task) {
   }
 
   const dates = formatEventDates(task.due_date);
-  const statusPrefix = task.is_completed ? "✅ [Selesai] " : "";
-  const progressText = `Progress: ${task.progress}%`;
+  const statusPrefix = task.is_completed ? "✅" : "❌";
 
   return {
     summary: `${statusPrefix}${task.title}`,
     description: [
       `Kategori: ${task.category}`,
-      progressText,
       task.description ? `\nCatatan:\n${task.description}` : "",
       "\n--\nDisinkronkan otomatis dari Nabatu Dashboard",
     ]
