@@ -34,6 +34,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -221,6 +222,7 @@ export default function Header({
   };
 
   const isPortfolioActive =
+    pathname === "/portfolio" ||
     pathname.startsWith("/projects") ||
     pathname.startsWith("/tools") ||
     pathname.startsWith("/experiences");
@@ -278,7 +280,7 @@ export default function Header({
           {/* ================================================================ */}
           {/* KIRI: BRAND / WORKSPACE SELECTOR PILL                            */}
           {/* ================================================================ */}
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <span className="text-xs sm:text-sm font-bold tracking-tight truncate max-w-[120px] sm:max-w-[160px]">
               GrowthMew
             </span>
@@ -287,70 +289,77 @@ export default function Header({
               <DropdownMenuLabel className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
                 Workspace
               </DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => router.push("/dashboard")}
+              <DropdownMenuLinkItem
+                render={<Link href="/dashboard" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <Home className="mr-2 size-4 text-muted-foreground" />
                 <span>Beranda</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => router.push("/notes")}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                render={<Link href="/notes" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <Folder className="mr-2 size-4 text-muted-foreground" />
                 <span>Catatan</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => router.push("/tasks")}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                render={<Link href="/tasks" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <Calendar className="mr-2 size-4 text-muted-foreground" />
                 <span>Tugas & Jadwal</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => router.push("/transactions")}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                render={<Link href="/transactions" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <Wallet2 className="mr-2 size-4 text-muted-foreground" />
                 <span>Keuangan</span>
-              </DropdownMenuItem>
+              </DropdownMenuLinkItem>
 
               <DropdownMenuSeparator />
 
               <DropdownMenuLabel className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
                 Portfolio
               </DropdownMenuLabel>
+              <DropdownMenuLinkItem
+                render={<Link href="/portfolio" />}
+                className="cursor-pointer py-2 rounded-lg"
+              >
+                <Briefcase className="mr-2 size-4 text-muted-foreground" />
+                <span>Semua Portfolio</span>
+              </DropdownMenuLinkItem>
               {PORTFOLIO_ITEMS.map(item => {
                 const Icon = item.icon;
                 return (
-                  <DropdownMenuItem
+                  <DropdownMenuLinkItem
                     key={item.url}
-                    onClick={() => router.push(item.url)}
+                    render={<Link href={item.url} />}
                     className="cursor-pointer py-2 rounded-lg"
                   >
                     <Icon className="mr-2 size-4 text-muted-foreground" />
                     <span>{item.title}</span>
-                  </DropdownMenuItem>
+                  </DropdownMenuLinkItem>
                 );
               })}
 
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem
-                onClick={() => router.push("/settings")}
+              <DropdownMenuLinkItem
+                render={<Link href="/settings" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <SlidersHorizontal className="mr-2 size-4 text-muted-foreground" />
                 <span>Pengaturan</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => router.push("/email")}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                render={<Link href="/email" />}
                 className="cursor-pointer py-2 rounded-lg"
               >
                 <Mail className="mr-2 size-4 text-muted-foreground" />
                 <span>Integrasi Email</span>
-              </DropdownMenuItem>
+              </DropdownMenuLinkItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -408,57 +417,96 @@ export default function Header({
               );
             })}
 
-            {/* Item ke-5: Portfolio Dropdown (Projects, Tools, Experiences) */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Menu Portfolio"
-                title="Portfolio"
-                className={cn(
-                  "inline-flex items-center justify-center rounded-full transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                  isPortfolioActive
-                    ? "h-9 gap-2 bg-foreground text-background dark:bg-primary dark:text-primary-foreground px-3.5 lg:px-4 text-xs font-semibold shadow-xs whitespace-nowrap"
-                    : "size-9 text-muted-foreground hover:text-foreground hover:bg-background/80"
-                )}
-              >
-                <Briefcase className="size-4 shrink-0" aria-hidden="true" />
-                {isPortfolioActive && (
-                  <>
-                    <span>{activePortfolioLabel}</span>
-                    <ChevronDown
-                      className="size-3.5 opacity-80 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </>
-                )}
-              </DropdownMenuTrigger>
+            {/* Item ke-5: Portfolio Direct Link + Submenu Dropdown (Projects, Tools, Experiences) */}
+            <div
+              className={cn(
+                "inline-flex items-center rounded-full transition-all",
+                isPortfolioActive &&
+                  "h-9 bg-foreground text-background dark:bg-primary dark:text-primary-foreground shadow-xs"
+              )}
+            >
+              {isPortfolioActive ? (
+                <Link
+                  href="/portfolio"
+                  aria-current={pathname === "/portfolio" ? "page" : undefined}
+                  className="inline-flex h-full items-center gap-2 rounded-l-full pl-3.5 lg:pl-4 pr-1.5 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Briefcase className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{activePortfolioLabel}</span>
+                </Link>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Link
+                        href="/portfolio"
+                        aria-label="Portfolio"
+                        className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Briefcase className="size-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    }
+                  />
+                  <TooltipContent side="bottom" sideOffset={8}>
+                    Portfolio
+                  </TooltipContent>
+                </Tooltip>
+              )}
 
-              <DropdownMenuContent
-                align="center"
-                sideOffset={8}
-                className="w-52 rounded-xl p-1.5"
-              >
-                <DropdownMenuLabel className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Portfolio
-                </DropdownMenuLabel>
-                {PORTFOLIO_ITEMS.map(item => {
-                  const Icon = item.icon;
-                  const activeSub = pathname.startsWith(item.url);
-                  return (
-                    <DropdownMenuItem
-                      key={item.url}
-                      onClick={() => router.push(item.url)}
-                      className={cn(
-                        "cursor-pointer py-2 rounded-lg",
-                        activeSub && "bg-accent font-semibold text-accent-foreground"
-                      )}
-                    >
-                      <Icon className="mr-2 size-4 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger
+                  aria-label="Menu Portfolio"
+                  title="Submenu Portfolio"
+                  className={cn(
+                    "inline-flex items-center justify-center transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    isPortfolioActive
+                      ? "h-full rounded-r-full pl-1 pr-2.5 text-current opacity-85 hover:opacity-100"
+                      : "h-9 w-6 rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80"
+                  )}
+                >
+                  <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent
+                  align="center"
+                  sideOffset={8}
+                  className="w-52 rounded-xl p-1.5"
+                >
+                  <DropdownMenuLabel className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Portfolio
+                  </DropdownMenuLabel>
+                  <DropdownMenuLinkItem
+                    render={<Link href="/portfolio" />}
+                    className={cn(
+                      "cursor-pointer py-2 rounded-lg",
+                      pathname === "/portfolio" &&
+                        "bg-accent font-semibold text-accent-foreground"
+                    )}
+                  >
+                    <Briefcase className="mr-2 size-4 text-muted-foreground" />
+                    <span>Semua Portfolio</span>
+                  </DropdownMenuLinkItem>
+                  <DropdownMenuSeparator />
+                  {PORTFOLIO_ITEMS.map(item => {
+                    const Icon = item.icon;
+                    const activeSub = pathname.startsWith(item.url);
+                    return (
+                      <DropdownMenuLinkItem
+                        key={item.url}
+                        render={<Link href={item.url} />}
+                        className={cn(
+                          "cursor-pointer py-2 rounded-lg",
+                          activeSub && "bg-accent font-semibold text-accent-foreground"
+                        )}
+                      >
+                        <Icon className="mr-2 size-4 text-muted-foreground" />
+                        <span>{item.title}</span>
+                      </DropdownMenuLinkItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </nav>
 
           {/* ================================================================ */}
@@ -466,7 +514,7 @@ export default function Header({
           {/* ================================================================ */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* + Buat Quick Create Dropdown (Desktop/Tablet) */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger
                 className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground hover:opacity-90 px-3.5 lg:px-4 text-xs font-semibold transition-all cursor-pointer shadow-2xs shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Buat item baru"
@@ -510,27 +558,27 @@ export default function Header({
                 <DropdownMenuLabel className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted-foreground">
                   Portfolio
                 </DropdownMenuLabel>
-                <DropdownMenuItem
-                  onClick={() => router.push("/projects/create")}
+                <DropdownMenuLinkItem
+                  render={<Link href="/projects/create" />}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Layers className="mr-2 size-4 text-muted-foreground" />
                   <span>Project Baru</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/tools/create")}
+                </DropdownMenuLinkItem>
+                <DropdownMenuLinkItem
+                  render={<Link href="/tools/create" />}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Cpu className="mr-2 size-4 text-muted-foreground" />
                   <span>Tool Baru</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/experiences/create")}
+                </DropdownMenuLinkItem>
+                <DropdownMenuLinkItem
+                  render={<Link href="/experiences/create" />}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Sparkles className="mr-2 size-4 text-muted-foreground" />
                   <span>Experience Baru</span>
-                </DropdownMenuItem>
+                </DropdownMenuLinkItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -547,9 +595,6 @@ export default function Header({
                   Cari tugas, project, halaman...
                 </span>
               </span>
-              <kbd className="hidden xl:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground shrink-0">
-                ⌘K
-              </kbd>
             </button>
 
             {/* Notification Bell (Tenggat Tugas Real) */}
@@ -655,7 +700,7 @@ export default function Header({
             <ThemeToggle className="size-9 sm:size-10 rounded-full" />
 
             {/* User Profile Trigger */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger
                 className="inline-flex items-center gap-2.5 rounded-full p-1 xl:pr-3 hover:bg-muted/70 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Menu akun pengguna"
@@ -700,20 +745,20 @@ export default function Header({
                   </p>
                 </div>
 
-                <DropdownMenuItem
-                  onClick={() => router.push("/settings")}
+                <DropdownMenuLinkItem
+                  render={<Link href="/settings" />}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <SlidersHorizontal className="mr-2 size-4 text-muted-foreground" />
                   <span>Pengaturan</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push("/email")}
+                </DropdownMenuLinkItem>
+                <DropdownMenuLinkItem
+                  render={<Link href="/email" />}
                   className="cursor-pointer py-2 rounded-lg"
                 >
                   <Mail className="mr-2 size-4 text-muted-foreground" />
                   <span>Integrasi Email</span>
-                </DropdownMenuItem>
+                </DropdownMenuLinkItem>
 
                 <DropdownMenuSeparator />
 

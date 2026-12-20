@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Briefcase,
   Calendar,
   Cpu,
   FilePlus,
@@ -88,11 +89,6 @@ export function MobileBottomNav() {
     router.push("/login");
   };
 
-  const handleNavigate = (url: string) => {
-    setMenuOpen(false);
-    router.push(url);
-  };
-
   const handleCreateNote = () => {
     setMenuOpen(false);
     if (pathname.startsWith("/notes")) {
@@ -112,6 +108,7 @@ export function MobileBottomNav() {
   };
 
   const isMenuRouteActive =
+    pathname === "/portfolio" ||
     pathname.startsWith("/projects") ||
     pathname.startsWith("/tools") ||
     pathname.startsWith("/experiences") ||
@@ -241,14 +238,27 @@ export function MobileBottomNav() {
                 Portfolio
               </p>
               <div className="grid grid-cols-1 gap-1.5">
+                <Link
+                  href="/portfolio"
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer",
+                    pathname === "/portfolio"
+                      ? "bg-muted font-semibold text-foreground"
+                      : "text-foreground/85 hover:bg-muted/60"
+                  )}
+                >
+                  <Briefcase className="size-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>Semua Portfolio</span>
+                </Link>
                 {PORTFOLIO_ITEMS.map((item) => {
                   const Icon = item.icon;
                   const active = pathname.startsWith(item.url);
                   return (
-                    <button
+                    <Link
                       key={item.url}
-                      type="button"
-                      onClick={() => handleNavigate(item.url)}
+                      href={item.url}
+                      onClick={() => setMenuOpen(false)}
                       className={cn(
                         "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer",
                         active
@@ -258,7 +268,7 @@ export function MobileBottomNav() {
                     >
                       <Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
                       <span>{item.title}</span>
-                    </button>
+                    </Link>
                   );
                 })}
               </div>
@@ -270,9 +280,9 @@ export function MobileBottomNav() {
                 Akun & Sistem
               </p>
               <div className="grid grid-cols-1 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleNavigate("/settings")}
+                <Link
+                  href="/settings"
+                  onClick={() => setMenuOpen(false)}
                   className={cn(
                     "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer",
                     pathname.startsWith("/settings")
@@ -282,10 +292,10 @@ export function MobileBottomNav() {
                 >
                   <SlidersHorizontal className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                   <span>Pengaturan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavigate("/email")}
+                </Link>
+                <Link
+                  href="/email"
+                  onClick={() => setMenuOpen(false)}
                   className={cn(
                     "flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer",
                     pathname.startsWith("/email")
@@ -295,7 +305,7 @@ export function MobileBottomNav() {
                 >
                   <Mail className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                   <span>Integrasi Email</span>
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}

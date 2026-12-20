@@ -154,6 +154,15 @@ export function TopbarCommandSearch({
         action: () => navigateTo("/transactions"),
       },
       {
+        id: "page-portfolio",
+        group: "Halaman",
+        title: "Portfolio (Semua)",
+        subtitle: "Pusat pengelolaan projects, tools, dan experiences",
+        icon: Briefcase,
+        keywords: "portfolio ringkasan hub projects tools experiences",
+        action: () => navigateTo("/portfolio"),
+      },
+      {
         id: "page-projects",
         group: "Halaman",
         title: "Projects (Portfolio)",
