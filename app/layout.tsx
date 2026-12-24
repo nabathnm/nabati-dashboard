@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   description: "Personal dashboard web app",
 };
 
-import { ThemeProvider } from "@/components/theme-provider";
-import QueryProvider from "@/components/providers/QueryProvider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import QueryProvider from "@/components/providers/query-provider";
 import { Toaster } from "sonner";
 export default function RootLayout({
   children,

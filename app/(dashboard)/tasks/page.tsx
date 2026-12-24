@@ -1,23 +1,10 @@
-import PinnedTasks from "@/components/tasks/PinnedTasks";
-import TaskSummary from "@/components/tasks/TaskSummary";
-import TaskViewSwitcher from "@/components/tasks/TaskViewSwitcher";
+import PinnedTasks from "@/features/tasks/components/pinned-tasks";
+import TaskSummary from "@/features/tasks/components/task-summary";
+import TaskViewSwitcher from "@/features/tasks/components/task-view-switcher";
 
 export default function TasksPage() {
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Tugas & Jadwal
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Pusat manajemen kegiatan akademik, praktikum, organisasi, dan sinkronisasi
-            Google Calendar.
-          </p>
-        </div>
-      </div>
-
       {/* Metric Cards Row */}
       <TaskSummary />
 

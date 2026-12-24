@@ -1,15 +1,12 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getGoogleRedirectUri, getSafeReturnUrl } from "@/lib/google/auth";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const returnTo = searchParams.get("returnTo") || "/settings";
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  let redirectUri = process.env.GOOGLE_REDIRECT_URI;
-  if (!redirectUri || (origin && !origin.includes("localhost") && redirectUri.includes("localhost"))) {
-    redirectUri = `${origin}/api/google/callback`;
-  }
+  const redirectUri = getGoogleRedirectUri(origin);
 
   // If real Google Client ID is configured in env, redirect to Google OAuth with Calendar & Gmail scopes
   if (clientId) {
@@ -32,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   // Jika GOOGLE_CLIENT_ID belum diset di server environment
-  const targetUrl = new URL(returnTo, origin);
+  const targetUrl = getSafeReturnUrl(returnTo, origin);
   targetUrl.searchParams.set(
     "google_error",
     "GOOGLE_CLIENT_ID belum dikonfigurasi di Environment Variables hosting (Vercel/server)."

@@ -1,10 +1,14 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import {
+  getGoogleRedirectUri,
+  getSafeReturnUrl,
+  GOOGLE_TOKEN_URL,
+} from "@/lib/google/auth";
+import { saveGoogleSession } from "@/lib/google/session-cookies";
 
-const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo";
 
-async function handleGoogleOAuthCallback(request: Request) {
+export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const state = searchParams.get("state") || "/settings";
@@ -19,10 +23,7 @@ async function handleGoogleOAuthCallback(request: Request) {
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  let redirectUri = process.env.GOOGLE_REDIRECT_URI;
-  if (!redirectUri || (origin && !origin.includes("localhost") && redirectUri.includes("localhost"))) {
-    redirectUri = `${origin}/api/google/callback`;
-  }
+  const redirectUri = getGoogleRedirectUri(origin);
 
   if (!clientId || !clientSecret) {
     return NextResponse.redirect(
@@ -102,70 +103,18 @@ async function handleGoogleOAuthCallback(request: Request) {
     }
 
     // 3. Simpan status dan token ke cookies
-    const targetUrl = new URL(state, origin);
+    const targetUrl = getSafeReturnUrl(state, origin);
     targetUrl.searchParams.set("google", "connected");
     targetUrl.searchParams.set("calendar", "synced");
 
     const response = NextResponse.redirect(targetUrl.toString());
 
-    const isProd = process.env.NODE_ENV === "production";
-    const thirtyDays = 60 * 60 * 24 * 30;
-
-    const cookieDefaults = {
-      path: "/",
-      maxAge: thirtyDays,
-      sameSite: "lax" as const,
-      secure: isProd,
-    };
-
-    // Pasang cookie langsung pada redirect response
-    response.cookies.set("google_connected", "true", cookieDefaults);
-    response.cookies.set("google_email", userEmail, cookieDefaults);
-    response.cookies.set("google_last_synced", new Date().toISOString(), cookieDefaults);
-    response.cookies.set("google_calendar_sync", "true", cookieDefaults);
-
-    if (access_token) {
-      response.cookies.set("google_access_token", access_token, {
-        ...cookieDefaults,
-        httpOnly: true,
-        maxAge: expires_in || 3600,
-      });
-    }
-
-    if (refresh_token) {
-      response.cookies.set("google_refresh_token", refresh_token, {
-        ...cookieDefaults,
-        httpOnly: true,
-        maxAge: 60 * 60 * 24 * 60, // 60 hari
-      });
-    }
-
-    // Fallback: simpan juga via cookieStore jika didukung
-    try {
-      const cookieStore = await cookies();
-      cookieStore.set("google_connected", "true", cookieDefaults);
-      cookieStore.set("google_email", userEmail, cookieDefaults);
-      cookieStore.set("google_last_synced", new Date().toISOString(), cookieDefaults);
-      cookieStore.set("google_calendar_sync", "true", cookieDefaults);
-
-      if (access_token) {
-        cookieStore.set("google_access_token", access_token, {
-          ...cookieDefaults,
-          httpOnly: true,
-          maxAge: expires_in || 3600,
-        });
-      }
-
-      if (refresh_token) {
-        cookieStore.set("google_refresh_token", refresh_token, {
-          ...cookieDefaults,
-          httpOnly: true,
-          maxAge: 60 * 60 * 24 * 60,
-        });
-      }
-    } catch {
-      // Abaikan jika cookieStore tidak mendukung mutasi di konteks redirect
-    }
+    saveGoogleSession(response.cookies, {
+      accessToken: access_token,
+      refreshToken: refresh_token,
+      expiresIn: expires_in,
+      email: userEmail,
+    });
 
     return response;
   } catch (err: unknown) {
@@ -174,8 +123,4 @@ async function handleGoogleOAuthCallback(request: Request) {
       `${origin}/settings?google_error=${encodeURIComponent(message)}`
     );
   }
-}
-
-export async function GET(request: Request) {
-  return handleGoogleOAuthCallback(request);
 }

@@ -1,6 +1,6 @@
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import Navbar from "@/components/common/Navbar";
-import AuthGuard from "@/components/auth-guard";
+import Navbar from "@/components/layout/navbar";
+import AuthGuard from "@/features/auth/components/auth-guard";
 import { cn } from "@/lib/utils";
 
 /**

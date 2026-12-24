@@ -1,33 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   Briefcase,
   Calendar,
   CheckSquare,
-  Cpu,
   FilePlus,
   FileText,
   Home,
-  Layers,
   Loader2,
-  Mail,
   Moon,
   Plus,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   Wallet2,
   X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { getTasks } from "@/lib/services/task-service";
-import { getNotes } from "@/lib/services/note-service";
-import type { Task } from "@/types/task";
-import type { Note } from "@/types/note";
+import { getTasks } from "@/features/tasks/services/task-service";
+import { getNotes } from "@/features/notes/services/note-service";
+import type { Task } from "@/features/tasks/types";
+import type { Note } from "@/features/notes/types";
+import { useQuickCreate } from "@/hooks/use-quick-create";
 import { cn } from "@/lib/utils";
 
 interface TopbarCommandSearchProps {
@@ -52,7 +49,7 @@ export function TopbarCommandSearch({
   onOpenNewTask,
 }: TopbarCommandSearchProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { createNote, openNote } = useQuickCreate();
   const { resolvedTheme, setTheme } = useTheme();
 
   const [query, setQuery] = useState("");
@@ -156,56 +153,21 @@ export function TopbarCommandSearch({
       {
         id: "page-portfolio",
         group: "Halaman",
-        title: "Portfolio (Semua)",
-        subtitle: "Pusat pengelolaan projects, tools, dan experiences",
+        title: "Portfolio",
+        subtitle: "Project, pengalaman kerja, dan tools",
         icon: Briefcase,
-        keywords: "portfolio ringkasan hub projects tools experiences",
+        keywords:
+          "portfolio portofolio projects proyek tools tech stack teknologi experiences pengalaman kerja magang",
         action: () => navigateTo("/portfolio"),
-      },
-      {
-        id: "page-projects",
-        group: "Halaman",
-        title: "Projects (Portfolio)",
-        subtitle: "Daftar project dan detail tautan",
-        icon: Layers,
-        keywords: "projects proyek portfolio",
-        action: () => navigateTo("/projects"),
-      },
-      {
-        id: "page-tools",
-        group: "Halaman",
-        title: "Tools & Tech (Portfolio)",
-        subtitle: "Daftar teknologi dan ikon SVG",
-        icon: Cpu,
-        keywords: "tools tech stack teknologi portfolio",
-        action: () => navigateTo("/tools"),
-      },
-      {
-        id: "page-experiences",
-        group: "Halaman",
-        title: "Experiences (Portfolio)",
-        subtitle: "Riwayat pengalaman kerja dan organisasi",
-        icon: Briefcase,
-        keywords: "experiences pengalaman kerja magang portfolio",
-        action: () => navigateTo("/experiences"),
       },
       {
         id: "page-settings",
         group: "Halaman",
         title: "Pengaturan",
-        subtitle: "Integrasi Google, tema, dan akun",
+        subtitle: "Integrasi Google, Gmail, tema, dan akun",
         icon: SlidersHorizontal,
-        keywords: "settings pengaturan tema akun google",
+        keywords: "settings pengaturan tema akun google email gmail integrasi",
         action: () => navigateTo("/settings"),
-      },
-      {
-        id: "page-email",
-        group: "Halaman",
-        title: "Integrasi Email",
-        subtitle: "Koneksi Gmail untuk sinkronisasi transaksi",
-        icon: Mail,
-        keywords: "email gmail integrasi",
-        action: () => navigateTo("/email"),
       },
     ];
 
@@ -231,11 +193,7 @@ export function TopbarCommandSearch({
         keywords: "buat tambah catatan dokumen baru create note",
         action: () => {
           handleOpenChange(false);
-          if (pathname.startsWith("/notes")) {
-            window.dispatchEvent(new CustomEvent("nabatu:create-note"));
-          } else {
-            router.push("/notes?new=1");
-          }
+          createNote();
         },
       },
       {
@@ -302,25 +260,20 @@ export function TopbarCommandSearch({
         group: "Catatan",
         title: note.title || "Dokumen Tanpa Judul",
         subtitle: `Folder ${note.category}`,
-        icon: Sparkles,
+        icon: FileText,
         action: () => {
           handleOpenChange(false);
-          if (pathname.startsWith("/notes")) {
-            window.dispatchEvent(
-              new CustomEvent("nabatu:open-note", { detail: { id: note.id } })
-            );
-          } else {
-            router.push(`/notes?noteId=${encodeURIComponent(note.id)}`);
-          }
+          openNote(note.id);
         },
       }));
 
     return [...filteredActions, ...filteredTasks, ...filteredNotes, ...filteredPages];
   }, [
+    createNote,
     handleOpenChange,
     notes,
     onOpenNewTask,
-    pathname,
+    openNote,
     query,
     resolvedTheme,
     router,

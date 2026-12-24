@@ -40,7 +40,7 @@ export function GenericCalendarGrid({
 
   // Generate weekday headers
   const weekDays = [];
-  let startDateForWeek = startOfWeek(new Date(), { weekStartsOn });
+  const startDateForWeek = startOfWeek(new Date(), { weekStartsOn });
   for (let i = 0; i < 7; i++) {
     weekDays.push(format(addDays(startDateForWeek, i), "EEE"));
   }

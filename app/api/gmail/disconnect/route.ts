@@ -1,14 +1,10 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { GOOGLE_COOKIES } from "@/lib/google/session-cookies";
 
 export async function POST() {
   const cookieStore = await cookies();
-  cookieStore.delete("google_connected");
-  cookieStore.delete("google_email");
-  cookieStore.delete("google_last_synced");
-  cookieStore.delete("google_calendar_sync");
-  cookieStore.delete("google_access_token");
-  cookieStore.delete("google_refresh_token");
+  Object.values(GOOGLE_COOKIES).forEach(name => cookieStore.delete(name));
 
   return NextResponse.json({
     success: true,
