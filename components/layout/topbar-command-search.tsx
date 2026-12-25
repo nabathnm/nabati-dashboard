@@ -21,9 +21,9 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getTasks } from "@/features/tasks/services/task-service";
-import { getNotes } from "@/features/notes/services/note-service";
+import { useNoteSearch } from "@/features/notes/hooks/use-notes";
 import type { Task } from "@/features/tasks/types";
-import type { Note } from "@/features/notes/types";
+import { UNTITLED_NOTE } from "@/features/notes/types";
 import { useQuickCreate } from "@/hooks/use-quick-create";
 import { cn } from "@/lib/utils";
 
@@ -49,12 +49,12 @@ export function TopbarCommandSearch({
   onOpenNewTask,
 }: TopbarCommandSearchProps) {
   const router = useRouter();
-  const { createNote, openNote } = useQuickCreate();
+  const { createNote } = useQuickCreate();
   const { resolvedTheme, setTheme } = useTheme();
 
   const [query, setQuery] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);
+  const { results: noteResults } = useNoteSearch(query);
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -83,16 +83,11 @@ export function TopbarCommandSearch({
       if (!cancelled) setLoading(true);
     }, 0);
 
-    Promise.allSettled([getTasks({ is_completed: false }), getNotes()])
-      .then(([tasksResult, notesResult]) => {
-        if (cancelled) return;
-        if (tasksResult.status === "fulfilled") {
-          setTasks(tasksResult.value);
-        }
-        if (notesResult.status === "fulfilled") {
-          setNotes(notesResult.value);
-        }
+    getTasks({ is_completed: false })
+      .then(activeTasks => {
+        if (!cancelled) setTasks(activeTasks);
       })
+      .catch((err: unknown) => console.error("[search] Gagal memuat tugas:", err))
       .finally(() => {
         clearTimeout(loadTimer);
         if (!cancelled) {
@@ -135,8 +130,8 @@ export function TopbarCommandSearch({
       {
         id: "page-notes",
         group: "Halaman",
-        title: "Catatan & Dokumen",
-        subtitle: "Google Drive explorer dan editor dokumen",
+        title: "Catatan",
+        subtitle: "Halaman bersarang dan editor blok",
         icon: FileText,
         keywords: "notes catatan dokumen drive docs",
         action: () => navigateTo("/notes"),
@@ -187,8 +182,8 @@ export function TopbarCommandSearch({
       {
         id: "action-new-note",
         group: "Aksi Cepat",
-        title: "Buat Catatan / Dokumen Baru",
-        subtitle: "Buka halaman editor dokumen kosong",
+        title: "Buat Catatan Baru",
+        subtitle: "Buka halaman kosong",
         icon: FilePlus,
         keywords: "buat tambah catatan dokumen baru create note",
         action: () => {
@@ -245,35 +240,23 @@ export function TopbarCommandSearch({
         action: () => navigateTo("/tasks"),
       }));
 
-    const filteredNotes: SearchItem[] = notes
-      .filter(note => {
-        if (!normalizedQuery) return false;
-        return (
-          note.title.toLowerCase().includes(normalizedQuery) ||
-          note.category.toLowerCase().includes(normalizedQuery) ||
-          note.content.toLowerCase().includes(normalizedQuery)
-        );
-      })
+    const filteredNotes: SearchItem[] = noteResults
       .slice(0, 5)
-      .map(note => ({
+      .map(({ note, snippet }) => ({
         id: `note-${note.id}`,
         group: "Catatan",
-        title: note.title || "Dokumen Tanpa Judul",
-        subtitle: `Folder ${note.category}`,
+        title: note.title || UNTITLED_NOTE,
+        subtitle: snippet,
         icon: FileText,
-        action: () => {
-          handleOpenChange(false);
-          openNote(note.id);
-        },
+        action: () => navigateTo(`/notes/${note.id}`),
       }));
 
     return [...filteredActions, ...filteredTasks, ...filteredNotes, ...filteredPages];
   }, [
     createNote,
     handleOpenChange,
-    notes,
+    noteResults,
     onOpenNewTask,
-    openNote,
     query,
     resolvedTheme,
     router,

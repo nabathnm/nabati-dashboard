@@ -29,8 +29,7 @@ export const CATEGORY_COLOR_MAP: Record<TaskCategory, string> = {
 
 /**
  * Mengambil token autentikasi Google.
- * Prioritas 1: Sesi Supabase `provider_token` pengguna saat ini.
- * Prioritas 2: Endpoint API internal `/api/calendar/events` (via cookie OAuth).
+ * Hanya dari sesi Supabase. Token di cookie dibaca oleh `/api/calendar/events`.
  */
 export async function getGoogleAccessToken(): Promise<string | null> {
   try {
@@ -41,6 +40,18 @@ export async function getGoogleAccessToken(): Promise<string | null> {
     // Sesi gagal dibaca atau belum terhubung
   }
   return null;
+}
+
+/** Header untuk `/api/calendar/events`: login Supabase, plus token Google jika ada. */
+async function getCalendarApiHeaders(
+  googleToken: string | null
+): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  return {
+    "Content-Type": "application/json",
+    ...(data.session && { Authorization: `Bearer ${data.session.access_token}` }),
+    ...(googleToken && { "X-Google-Token": googleToken }),
+  };
 }
 
 /**
@@ -165,10 +176,7 @@ export async function createCalendarEvent(task: Task): Promise<GoogleCalendarSyn
     // 2. Melalui endpoint API internal `/api/calendar/events` (dengan cookie atau refresh token server)
     const apiRes = await fetch("/api/calendar/events", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: await getCalendarApiHeaders(token),
       credentials: "include",
       body: JSON.stringify({ task, payload }),
     });
@@ -256,10 +264,7 @@ export async function updateCalendarEvent(
     // Fallback ke API internal
     const apiRes = await fetch("/api/calendar/events", {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: await getCalendarApiHeaders(token),
       credentials: "include",
       body: JSON.stringify({ eventId, task, payload }),
     });
@@ -316,9 +321,7 @@ export async function deleteCalendarEvent(
     // Panggil endpoint backend untuk menghapus event
     const apiRes = await fetch(`/api/calendar/events?${params.toString()}`, {
       method: "DELETE",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: await getCalendarApiHeaders(token),
       credentials: "include",
     });
 
@@ -333,6 +336,7 @@ export async function deleteCalendarEvent(
 
     return {
       success: false,
+      notConnected: result.connected === false,
       error: result.error || "Koneksi kalender tidak tersedia.",
       message: result.error || "Koneksi kalender tidak tersedia.",
     };
@@ -450,7 +454,6 @@ export function extractDueDateFromGoogleEvent(event: GoogleCalendarEvent): strin
 export async function listGoogleCalendarEvents(options?: {
   timeMin?: string;
   timeMax?: string;
-  maxResults?: number;
   referenceDate?: Date;
 }): Promise<{ success: boolean; items: GoogleCalendarEvent[]; error?: string }> {
   try {
@@ -463,15 +466,12 @@ export async function listGoogleCalendarEvents(options?: {
       timeMin,
       timeMax,
     });
-    if (options?.maxResults) params.set("maxResults", String(options.maxResults));
 
     const token = await getGoogleAccessToken();
 
     const res = await fetch(`/api/calendar/events?${params.toString()}`, {
       method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: await getCalendarApiHeaders(token),
       credentials: "include",
       cache: "no-store",
     });

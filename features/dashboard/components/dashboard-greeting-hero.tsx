@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getNotes, subscribeToNoteChanges } from "@/features/notes/services/note-service";
+import { useNoteTree } from "@/features/notes/hooks/use-notes";
 import { getTasks, subscribeToTaskChanges } from "@/features/tasks/services/task-service";
 import { usePortfolioList } from "@/features/portfolio/hooks/use-portfolio";
 import { cn } from "@/lib/utils";
@@ -120,7 +120,6 @@ function saveStoredData(data: StoredTimerData): void {
 interface HeroCounts {
   todayAgenda: number;
   overdueTasks: number;
-  activeNotes: number;
   loaded: boolean;
 }
 
@@ -130,6 +129,7 @@ interface DashboardGreetingHeroProps {
 
 export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProps) {
   const { data: projects } = usePortfolioList("project");
+  const { tree: noteTree } = useNoteTree();
   const [nowMs, setNowMs] = useState<number>(0);
   const [timerData, setTimerData] = useState<StoredTimerData>({
     active: DEFAULT_ACTIVE,
@@ -140,7 +140,6 @@ export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProp
   const [counts, setCounts] = useState<HeroCounts>({
     todayAgenda: 0,
     overdueTasks: 0,
-    activeNotes: 0,
     loaded: false,
   });
 
@@ -149,10 +148,7 @@ export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProp
     const todayKey = getLocalDateKey(now);
     const nowTime = now.getTime();
 
-    const [tasksRes, notesRes] = await Promise.allSettled([
-      getTasks({ is_completed: false }),
-      getNotes({ is_archived: false }),
-    ]);
+    const [tasksRes] = await Promise.allSettled([getTasks({ is_completed: false })]);
 
     let todayAgenda = 0;
     let overdueTasks = 0;
@@ -166,12 +162,9 @@ export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProp
       }
     }
 
-    const activeNotes = notesRes.status === "fulfilled" ? notesRes.value.length : 0;
-
     setCounts({
       todayAgenda,
       overdueTasks,
-      activeNotes,
       loaded: true,
     });
   }, []);
@@ -200,12 +193,10 @@ export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProp
       void refreshCounts();
     }, 0);
     const unsubTasks = subscribeToTaskChanges(() => void refreshCounts());
-    const unsubNotes = subscribeToNoteChanges(() => void refreshCounts());
 
     return () => {
       window.clearTimeout(kick);
       unsubTasks();
-      unsubNotes();
     };
   }, [refreshCounts]);
 
@@ -443,7 +434,7 @@ export function DashboardGreetingHero({ displayName }: DashboardGreetingHeroProp
                 className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#4C566A]/70 bg-[#3B4252]/80 px-3.5 py-1.5 text-xs font-medium text-[#E5E9F0] transition-colors hover:border-[#88C0D0]/60 hover:bg-[#434C5E] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#88C0D0] dark:bg-[#2E3440]/90 dark:hover:bg-[#3B4252]"
               >
                 <FileText className="size-3.5 text-[#EBCB8B]" aria-hidden="true" />
-                <span>{counts.activeNotes} catatan aktif</span>
+                <span>{noteTree.notes.length} catatan</span>
               </Link>
             </div>
           </div>

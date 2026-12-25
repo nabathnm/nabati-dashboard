@@ -30,9 +30,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORY_OPTIONS } from "@/features/tasks/constants/category-config";
+import { MANUAL_CATEGORY_OPTIONS } from "@/features/tasks/constants/category-config";
 import { getErrorMessage } from "@/features/tasks/hooks/use-task";
 import { createTask, deleteTask, updateTask } from "@/features/tasks/services/task-service";
+import { TaskSourceNotice } from "@/features/task-sources/components/task-source-info";
 import { cn } from "@/lib/utils";
 import type { CreateTaskInput, Task, TaskCategory } from "@/features/tasks/types";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,10 +43,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 
-// "Personal" berasal dari impor Google Calendar dan tidak ditawarkan di form.
-const TASK_CATEGORY_OPTIONS = CATEGORY_OPTIONS.filter(
-  option => option.value !== "Personal"
-);
 import { z } from "zod";
 
 const taskSchema = z.object({
@@ -82,6 +79,8 @@ export default function TaskModal({
   onSuccess,
 }: TaskModalProps) {
   const isEditing = !!task;
+  /** Tugas dari Google Sheets: hanya kategorinya yang bisa diubah di sini. */
+  const isFromSheet = Boolean(task?.source_id);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -130,6 +129,14 @@ export default function TaskModal({
       };
 
       try {
+        if (task && isFromSheet) {
+          await updateTask(task.id, { category: values.category });
+          await onSuccess?.();
+          onOpenChange(false);
+          toast.success("Tugas berhasil diperbarui!");
+          return;
+        }
+
         let savedTask: Task;
         if (isEditing && task) {
           savedTask = await updateTask(task.id, payload);
@@ -160,7 +167,7 @@ export default function TaskModal({
         setSubmitError(getErrorMessage(err));
       }
     },
-    [isEditing, task, onSuccess, onOpenChange]
+    [isEditing, isFromSheet, task, onSuccess, onOpenChange]
   );
 
   const handleDelete = useCallback(async () => {
@@ -169,11 +176,12 @@ export default function TaskModal({
     setSubmitError(null);
 
     try {
-      await deleteTask(task.id);
+      const { calendarWarning } = await deleteTask(task.id);
       setDeleteDialogOpen(false);
       await onSuccess?.();
       onOpenChange(false);
-      toast.success("Tugas berhasil dihapus.");
+      if (calendarWarning) toast.warning(calendarWarning, { duration: 10000 });
+      else toast.success("Tugas berhasil dihapus.");
     } catch (err) {
       setDeleteDialogOpen(false);
       setSubmitError(getErrorMessage(err));
@@ -198,7 +206,9 @@ export default function TaskModal({
                   {isEditing ? "Ubah Tugas" : "Tambah Tugas Baru"}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {isEditing
+                  {isFromSheet
+                    ? "Tugas ini berasal dari Google Sheets. Di sini Anda bisa mengubah kategorinya."
+                    : isEditing
                     ? "Perbarui rincian, tenggat waktu, atau kategori tugas ini."
                     : "Atur agenda baru agar terjadwal dan terpantau dengan rapi."}
                 </DialogDescription>
@@ -208,6 +218,8 @@ export default function TaskModal({
 
           <DialogBody className="bg-card px-6 py-5 sm:px-7 sm:py-6 border-none">
             <form onSubmit={handleSubmit(onSubmit)} className="gap-5 flex flex-col">
+              {task && isFromSheet && <TaskSourceNotice task={task} />}
+
               {/* Title */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -219,6 +231,7 @@ export default function TaskModal({
                 <Input
                   placeholder="Contoh: Menyelesaikan laporan praktikum atau tugas akhir..."
                   className="h-11 rounded-xl bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring text-sm transition-all"
+                  readOnly={isFromSheet}
                   {...register("title")}
                 />
 
@@ -236,8 +249,13 @@ export default function TaskModal({
                 </Label>
 
                 <Textarea
-                  placeholder="Tambahkan detail, catatan, atau checklist tugas di sini..."
+                  placeholder={
+                    isFromSheet
+                      ? "Tidak ada deskripsi"
+                      : "Tambahkan detail, catatan, atau checklist tugas di sini..."
+                  }
                   rows={3}
+                  readOnly={isFromSheet}
                   className="min-h-24 resize-none rounded-xl bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring text-sm transition-all"
                   {...register("description")}
                 />
@@ -254,6 +272,7 @@ export default function TaskModal({
 
                   <Input
                     type="date"
+                    readOnly={isFromSheet}
                     className="h-11 rounded-xl bg-background border-border text-foreground focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring text-sm transition-all"
                     {...register("due_date")}
                   />
@@ -280,7 +299,7 @@ export default function TaskModal({
                     </SelectTrigger>
 
                     <SelectContent className="bg-popover border-border text-popover-foreground shadow-2xl rounded-xl p-1.5">
-                      {TASK_CATEGORY_OPTIONS.map(option => (
+                      {MANUAL_CATEGORY_OPTIONS.map(option => (
                         <SelectItem
                           key={option.value}
                           value={option.value}
@@ -298,7 +317,10 @@ export default function TaskModal({
               </div>
 
               {/* Google Calendar Sync Indicator */}
-              <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/40 p-3.5 transition-all">
+              <div
+                hidden={isFromSheet}
+                className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/40 p-3.5 transition-all [&[hidden]]:hidden"
+              >
                 <div className="flex items-center gap-3">
                   <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <CalendarDays className="size-4 text-primary" />
@@ -376,8 +398,9 @@ export default function TaskModal({
           <AlertDialogHeader className="px-6 py-5 border-b border-border/50 bg-card">
             <AlertDialogTitle className="text-xl font-bold text-foreground">Hapus Tugas</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-sm mt-1">
-              Apakah Anda yakin ingin menghapus tugas &quot;{task?.title}&quot;? Tindakan ini
-              tidak dapat dibatalkan.
+              {isFromSheet
+                ? `Tugas "${task?.title}" dihapus dari Nabatu dan tidak diimpor lagi. Barisnya di Google Sheets tidak berubah.`
+                : `Apakah Anda yakin ingin menghapus tugas "${task?.title}"? Tindakan ini tidak dapat dibatalkan.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="px-6 py-4 bg-muted/20 flex gap-2">

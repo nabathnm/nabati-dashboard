@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import type { Task, TaskCategory } from "@/features/tasks/types";
 import { cn } from "@/lib/utils";
+import { TaskSourceLine } from "@/features/task-sources/components/task-source-info";
 import { CATEGORY_CONFIG } from "@/features/tasks/constants/category-config";
 
 interface TaskPopoverProps {
@@ -165,6 +166,8 @@ export default function TaskPopover({
           >
             {task.title}
           </h4>
+
+          <TaskSourceLine task={task} />
 
           {cleanDescription ? (
             <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">

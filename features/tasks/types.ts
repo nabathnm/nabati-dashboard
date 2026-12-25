@@ -1,5 +1,7 @@
 import type React from "react";
 
+import type { SourceData } from "@/features/task-sources/types";
+
 export type LucideIcon = React.ComponentType<{
   className?: string;
   size?: number | string;
@@ -19,6 +21,10 @@ export type Task = {
   updated_at: string;
   is_pinned: boolean;
   google_event_id?: string | null;
+  /** Terisi jika tugas berasal dari Google Sheets. */
+  source_id?: string | null;
+  source_data?: SourceData | null;
+  source_missing_at?: string | null;
   _gcal_error?: string | null;
   _gcal_link?: string | null;
 };
@@ -39,6 +45,8 @@ export type CreateTaskInput = {
 export type UpdateTaskInput = Partial<CreateTaskInput>;
 
 export type GoogleCalendarSyncResult = {
+  /** true jika akun Google belum terhubung, bukan karena Google menolak. */
+  notConnected?: boolean;
   success: boolean;
   eventId?: string;
   htmlLink?: string;
@@ -85,6 +93,8 @@ export type TaskFilters = {
   category?: TaskCategory | "all";
   is_completed?: boolean;
   due_date?: string | null;
+  /** ID sumber Google Sheets, atau "manual" untuk tugas tanpa sumber. */
+  source_id?: string;
   sort_by?: TaskSortBy;
 };
 

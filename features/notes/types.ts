@@ -1,57 +1,34 @@
-// types/note.ts
+import type { NoteBlock } from "./editor-schema";
 
-export type NoteCategory =
-  | "Kuliah"
-  | "Work"
-  | "Personal"
-  | "Ideas"
-  | "Project"
-  | "Lainnya";
-
-export interface Note {
+/** Data halaman untuk sidebar dan daftar, tanpa isi. */
+export interface NoteSummary {
   id: string;
-  user_id?: string | null;
+  parent_id: string | null;
   title: string;
-  content: string;
-  icon: string;
-  cover_image: string | null;
-  category: NoteCategory;
-  tags: string[];
-  is_pinned: boolean;
-  is_archived: boolean;
+  icon: string | null;
+  position: number;
+  is_favorite: boolean;
+  trashed_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface CreateNoteInput {
-  title: string;
-  content?: string;
-  icon?: string;
-  cover_image?: string | null;
-  category?: NoteCategory;
-  tags?: string[];
-  is_pinned?: boolean;
-  is_archived?: boolean;
-}
-
-export type UpdateNoteInput = Partial<CreateNoteInput>;
-
-export interface NoteFilters {
-  search?: string;
-  category?: NoteCategory | "All";
-  tag?: string;
-  is_pinned?: boolean;
-  is_archived?: boolean;
-}
-
-export interface NoteTemplate {
+export interface NoteDetail {
   id: string;
   title: string;
-  description: string;
-  icon: string;
-  category: NoteCategory;
-  cover_image: string | null;
-  content: string;
-  tags: string[];
+  content: NoteBlock[];
+  version: number;
 }
 
+export interface NoteSearchHit {
+  id: string;
+  plain_text: string;
+}
+
+export type NoteDraft = Partial<Pick<NoteDetail, "title" | "content">>;
+
+export type NoteMetaPatch = Partial<
+  Pick<NoteSummary, "parent_id" | "icon" | "position" | "is_favorite" | "trashed_at">
+>;
+
+export const UNTITLED_NOTE = "Tanpa judul";

@@ -28,6 +28,7 @@ function AuthCallbackContent() {
 
     const saveSessionTokens = async (
       session?: {
+        access_token: string;
         provider_token?: string | null;
         provider_refresh_token?: string | null;
         user?: { email?: string } | null;
@@ -37,7 +38,10 @@ function AuthCallbackContent() {
         try {
           await fetch("/api/google/save-session-tokens", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
             body: JSON.stringify({
               provider_token: session.provider_token,
               provider_refresh_token: session.provider_refresh_token,

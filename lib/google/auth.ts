@@ -22,51 +22,77 @@ export function getSafeReturnUrl(path: string, origin: string): URL {
   return new URL("/settings", origin);
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
-  const cookieStore = await cookies();
+/** Header untuk token Google. Authorization dipakai token login Supabase. */
+const GOOGLE_TOKEN_HEADER = "x-google-token";
+const TOKEN_TIMEOUT_MS = 15_000;
+
+/** Google sedang tidak bisa dihubungi. Izinnya belum tentu habis. */
+export class TokenUnavailableError extends Error {}
+
+/** null berarti izin sudah dicabut atau habis, jadi pengguna harus menghubungkan ulang. */
+export async function requestGoogleToken(refreshToken: string) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const refreshToken =
-    cookieStore.get(GOOGLE_COOKIES.refreshToken)?.value ||
-    process.env.GOOGLE_REFRESH_TOKEN;
+  if (!clientId || !clientSecret) throw new TokenUnavailableError();
 
-  if (!clientId || !clientSecret || !refreshToken) return null;
+  const res = await fetch(GOOGLE_TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    }),
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+  }).catch(() => null);
+  const data: { access_token?: string; expires_in?: number; error?: string } | null =
+    (await res?.json().catch(() => null)) ?? null;
 
-  try {
-    const res = await fetch(GOOGLE_TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: refreshToken,
-        grant_type: "refresh_token",
-      }),
-    });
-    if (!res.ok) return null;
+  if (res?.ok && data?.access_token) {
+    return { token: data.access_token, expiresIn: data.expires_in || 3600 };
+  }
+  if (data?.error === "invalid_grant") return null;
+  throw new TokenUnavailableError();
+}
 
-    const data = await res.json();
-    if (!data.access_token) return null;
+export async function requestAccessToken(refreshToken: string) {
+  return requestGoogleToken(refreshToken).catch(() => null);
+}
 
-    cookieStore.set(GOOGLE_COOKIES.accessToken, data.access_token, {
+/** allowServerToken hanya boleh true untuk pemilik aplikasi. */
+export async function refreshAccessToken(
+  allowServerToken: boolean
+): Promise<string | null> {
+  const cookieStore = await cookies();
+  const ownToken = cookieStore.get(GOOGLE_COOKIES.refreshToken)?.value;
+  const fromCookie = ownToken ? await requestAccessToken(ownToken) : null;
+  if (fromCookie) {
+    cookieStore.set(GOOGLE_COOKIES.accessToken, fromCookie.token, {
       path: "/",
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: data.expires_in || 3600,
+      maxAge: fromCookie.expiresIn,
     });
-    return data.access_token;
-  } catch {
-    return null;
+    return fromCookie.token;
   }
+
+  // Token dari kredensial server tidak boleh dikirim ke browser, termasuk lewat cookie.
+  const serverToken = process.env.GOOGLE_REFRESH_TOKEN;
+  if (!allowServerToken || !serverToken) return null;
+  return (await requestAccessToken(serverToken))?.token ?? null;
 }
 
-/** Urutan sumber token: header Authorization, cookie, lalu refresh token. */
-export async function getServerAccessToken(request: Request): Promise<string | null> {
-  const header = request.headers.get("authorization");
-  const bearer = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (bearer && bearer !== "undefined" && bearer !== "null") return bearer;
-
+/** Urutan sumber token: header, cookie, lalu refresh token. */
+export async function getServerAccessToken(
+  request: Request,
+  allowServerToken: boolean
+): Promise<string | null> {
   const cookieStore = await cookies();
-  return cookieStore.get(GOOGLE_COOKIES.accessToken)?.value || refreshAccessToken();
+  return (
+    request.headers.get(GOOGLE_TOKEN_HEADER) ||
+    cookieStore.get(GOOGLE_COOKIES.accessToken)?.value ||
+    refreshAccessToken(allowServerToken)
+  );
 }

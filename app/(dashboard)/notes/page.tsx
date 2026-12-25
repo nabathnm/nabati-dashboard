@@ -1,1 +1,10 @@
-export { NotesView as default } from "@/features/notes/components/notes-view";
+import { Suspense } from "react";
+import { NotesHome } from "@/features/notes/components/notes-home";
+
+export default function NotesPage() {
+  return (
+    <Suspense>
+      <NotesHome />
+    </Suspense>
+  );
+}

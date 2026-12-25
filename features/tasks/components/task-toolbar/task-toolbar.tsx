@@ -1,8 +1,9 @@
 "use client";
 
-import { Plus, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { Plus, RefreshCw, Sheet } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { TaskFilters } from "@/features/tasks/types";
 
@@ -81,6 +82,19 @@ export default function TaskToolbar({
 
       {/* Kanan: Aksi Utama (Sinkron Google & Tambah Tugas) */}
       <div className="flex items-center justify-end gap-2 shrink-0 border-t border-border/50 pt-2.5 md:border-t-0 md:pt-0">
+        <Link
+          href="/tasks/integrations"
+          title="Impor tugas dari Google Sheets"
+          aria-label="Sumber tugas"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            "h-9 rounded-full border border-border/60 bg-background/60 px-3.5 text-xs font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+          )}
+        >
+          <Sheet className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Sumber</span>
+        </Link>
+
         {onSyncGoogle && (
           <Button
             type="button"

@@ -1,0 +1,62 @@
+/* Menu editor dirender lewat portal, jadi variabelnya dipasang di .bn-root. */
+.bn-root.bn-root.bn-root {
+  --bn-font-family-default: var(--font-sans), sans-serif;
+  --bn-text-color-primary: var(--foreground);
+  --bn-background-color-editor: transparent;
+  --bn-text-color-menu: var(--popover-foreground);
+  --bn-background-color-menu: var(--popover);
+  --bn-text-color-tooltip: var(--popover-foreground);
+  --bn-background-color-tooltip: var(--muted);
+  --bn-text-color-hovered: var(--accent-foreground);
+  --bn-background-color-hovered: var(--accent);
+  --bn-text-color-selected: var(--accent-foreground);
+  --bn-background-color-selected: var(--accent);
+  --bn-text-color-placeholder: var(--muted-foreground);
+  --bn-border-color: var(--border);
+}
+
+.note-editor .bn-editor {
+  padding-inline: 0;
+  padding-block: 0.5rem 4rem;
+  min-height: 40vh;
+}
+
+/* Ruang untuk tombol tambah dan pegangan blok di kiri teks. */
+@media (min-width: 640px) {
+  .note-editor .bn-editor,
+  .note-gutter {
+    padding-inline: 3.5rem;
+  }
+}
+
+/* Judul di dalam isi harus lebih kecil dari judul halaman. */
+.note-editor .bn-editor [data-content-type="heading"] {
+  --level: 1.75em;
+}
+.note-editor .bn-editor [data-content-type="heading"][data-level="2"] {
+  --level: 1.4em;
+}
+.note-editor .bn-editor [data-content-type="heading"][data-level="3"] {
+  --level: 1.15em;
+}
+.note-editor .bn-editor [data-content-type="heading"][data-level="4"] {
+  --level: 1em;
+}
+.note-editor .bn-editor [data-content-type="heading"][data-level="5"] {
+  --level: 0.9em;
+}
+.note-editor .bn-editor [data-content-type="heading"][data-level="6"] {
+  --level: 0.8em;
+}
+
+.note-editor .bn-editor .bn-add-file-button {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 639px) {
+  .bn-root .bn-panel button,
+  .bn-root .bn-panel input {
+    min-height: 2.75rem;
+  }
+}

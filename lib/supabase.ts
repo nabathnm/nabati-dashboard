@@ -22,6 +22,8 @@ export const supabase = createClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      // Implicit flow menerima token dari tautan mana pun; PKCE hanya dari browser ini.
+      flowType: "pkce",
     },
   }
 );

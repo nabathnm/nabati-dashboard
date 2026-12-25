@@ -1,616 +1,164 @@
-// lib/services/note-service.ts
 import { supabase } from "@/lib/supabase";
+import { blocksToPlainText } from "../plain-text";
 import type {
-  CreateNoteInput,
-  Note,
-  NoteCategory,
-  NoteFilters,
-  NoteTemplate,
-  UpdateNoteInput,
-} from "@/features/notes/types";
+  NoteDetail,
+  NoteDraft,
+  NoteMetaPatch,
+  NoteSearchHit,
+  NoteSummary,
+} from "../types";
+import { getImagePaths, listNoteImages, removeNoteImages } from "./note-image-service";
 
 const TABLE = "notes";
-const LOCAL_STORAGE_KEY = "dashboard_notion_notes_v1";
+const SUMMARY_COLUMNS =
+  "id, parent_id, title, icon, position, is_favorite, trashed_at, created_at, updated_at";
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export const NOTE_CATEGORIES: readonly NoteCategory[] = [
-  "Kuliah",
-  "Work",
-  "Personal",
-  "Ideas",
-  "Project",
-  "Lainnya",
-];
-
-export const NOTE_COVERS = [
-  "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
-  "linear-gradient(135deg, #3b82f6 0%, #2dd4bf 100%)",
-  "linear-gradient(135deg, #f43f5e 0%, #fb923c 100%)",
-  "linear-gradient(135deg, #10b981 0%, #84cc16 100%)",
-  "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)",
-  "linear-gradient(135deg, #1e293b 0%, #475569 100%)",
-];
-
-export const NOTE_TEMPLATES: NoteTemplate[] = [
-  {
-    id: "welcome-guide",
-    title: "Welcome to Notes (Notion Style)",
-    description: "Panduan cepat fitur catatan bergaya Notion & cara menggunakannya.",
-    icon: "🚀",
-    category: "Personal",
-    cover_image: NOTE_COVERS[0],
-    tags: ["Guide", "Notion", "Productivity"],
-    content: `# Welcome to Your Notion-style Workspace ✨
-
-Selamat datang di modul catatan baru Anda! Di sini Anda dapat menulis, menyusun ide, dan mengatur proyek dengan gaya minimalis ala Notion.
-
-> 💡 **Tip Cepat:** Gunakan toolbar di atas untuk memasukkan heading, checklist, callout, atau kode dengan satu klik!
-
----
-
-### ✨ Fitur Utama:
-- [x] **Page Icon & Cover:** Kustomisasi ikon emoji dan header gradien untuk setiap catatan.
-- [x] **Interactive Checklist:** Klik kotak untuk menandai selesai langsung dari tampilan catatan.
-- [x] **Callout & Quotes:** Blok khusus untuk menonjolkan informasi penting.
-- [x] **Tags & Kategori:** Kelompokkan tugas Kuliah, Work, Personal, atau Ide.
-- [ ] **Eksplorasi Template:** Coba buat catatan baru dengan template rapat atau proyek.
-
----
-
-### 📌 Contoh Callout Penting
-> ⚡ **Ingat:** Semua perubahan otomatis disimpan. Anda juga dapat menyematkan (pin) catatan penting agar selalu muncul di bagian atas!
-
-\`\`\`typescript
-// Contoh blok kode
-interface MyNote {
-  title: string;
-  status: "draft" | "published";
-}
-\`\`\`
-`,
-  },
-  {
-    id: "meeting-notes",
-    title: "Meeting Notes Template",
-    description: "Template catatan rapat, poin diskusi, dan tindak lanjut (action items).",
-    icon: "📋",
-    category: "Work",
-    cover_image: NOTE_COVERS[1],
-    tags: ["Meeting", "ActionItems", "Team"],
-    content: `# Meeting Notes: [Nama Proyek/Topik] 📋
-
-**Tanggal:** [Tanggal Rapat]
-**Peserta:** [Daftar Peserta]
-**Tujuan:** [Tujuan pertemuan hari ini]
-
----
-
-### 🎯 Agenda Utama
-1. Evaluasi progres sprint sebelumnya
-2. Pembahasan kendala teknis & arsitektur
-3. Alokasi tugas minggu depan
-
----
-
-### 💬 Poin Diskusi & Keputusan
-- Poin 1: Hasil diskusi terkait integrasi database
-- Poin 2: Keputusan desain arsitektur
-- Poin 3: Timeline rilis fase 1
-
-> 💡 **Keputusan Final:** Rilis dijadwalkan pada hari Jumat minggu depan setelah QA testing.
-
----
-
-### ✅ Action Items (Tindak Lanjut)
-- [ ] Siapkan dokumen spesifikasi API
-- [ ] Review pull request modul transaksi
-- [ ] Jadwalkan demo produk kepada stakeholder
-`,
-  },
-  {
-    id: "project-spec",
-    title: "Project Roadmap & Architecture",
-    description: "Rencana pengembangan fitur, arsitektur data, dan milestone.",
-    icon: "🛠️",
-    category: "Project",
-    cover_image: NOTE_COVERS[2],
-    tags: ["Project", "Roadmap", "Tech"],
-    content: `# Project Roadmap & Tech Spec 🛠️
-
-Dokumen rencana kerja dan arsitektur untuk sistem dashboard modern.
-
----
-
-### 🎯 Target & Objektif
-Membangun antarmuka dashboard cerdas dengan integrasi Supabase, manajemen tugas real-time, dan pencatatan berbasis markdown.
-
----
-
-### 🏗️ Arsitektur Data
-\`\`\`sql
-CREATE TABLE notes (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  content TEXT DEFAULT '',
-  icon TEXT DEFAULT '📝',
-  cover_image TEXT,
-  category TEXT DEFAULT 'Personal',
-  tags TEXT[] DEFAULT '{}',
-  is_pinned BOOLEAN DEFAULT FALSE,
-  is_archived BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-\`\`\`
-
----
-
-### 📅 Milestones
-- [x] Phase 1: Authentication & Supabase Integration
-- [x] Phase 2: Tasks & Calendar View
-- [ ] Phase 3: Notion-like Notes System
-- [ ] Phase 4: Analytics & Exporting Data
-`,
-  },
-  {
-    id: "reading-list",
-    title: "Reading & Learning Journal",
-    description: "Daftar buku, artikel belajar, dan ringkasan ilmu.",
-    icon: "📚",
-    category: "Kuliah",
-    cover_image: NOTE_COVERS[3],
-    tags: ["Study", "Books", "Learning"],
-    content: `# Reading & Learning Journal 📚
-
-Pusat rangkuman materi kuliah, buku yang sedang dibaca, dan wawasan baru.
-
----
-
-### 📖 Sedang Dibaca:
-- [x] **Designing Data-Intensive Applications** - Martin Kleppmann
-- [ ] **Clean Code & Architecture** - Robert C. Martin
-- [ ] **Next.js & React 19 Patterns** - Vercel Engineering
-
----
-
-### 💡 Rangkuman Utama
-> 🧠 *"Simplicity is prerequisite for reliability."* — Edsger W. Dijkstra
-
-Poin pembelajaran minggu ini:
-1. Optimistic UI updates untuk pengalaman pengguna yang cepat.
-2. Normalisasi status sinkronisasi antara offline storage dan database cloud.
-`,
-  },
-];
-
-/* -------------------------------------------------------------------------- */
-/*  Notifikasi Perubahan (Observer Pattern & Supabase Realtime)               */
-/* -------------------------------------------------------------------------- */
-
-type NoteChangeListener = () => void;
-const changeListeners = new Set<NoteChangeListener>();
-let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
-let notifyDebounceTimer: NodeJS.Timeout | null = null;
-
-/**
- * Berlangganan perubahan data catatan.
- * Otomatis mengaktifkan listener Supabase Realtime agar multi-tab & multi-device
- * selalu ter-update secara real-time.
- */
-export function subscribeToNoteChanges(listener: NoteChangeListener): () => void {
-  changeListeners.add(listener);
-
-  // Inisialisasi Supabase Realtime channel jika belum aktif di browser
-  if (!realtimeChannel && typeof window !== "undefined") {
-    try {
-      realtimeChannel = supabase
-        .channel("public:notes:changes")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: TABLE },
-          () => {
-            // Debounce notifikasi agar tidak memicu banjir refresh
-            if (notifyDebounceTimer) clearTimeout(notifyDebounceTimer);
-            notifyDebounceTimer = setTimeout(() => {
-              notifyNotesChanged();
-            }, 300);
-          }
-        )
-        .subscribe();
-    } catch (err) {
-      console.warn("[NoteService] Gagal menghubungkan Supabase Realtime:", err);
-    }
-  }
-
-  return () => {
-    changeListeners.delete(listener);
-    if (changeListeners.size === 0 && realtimeChannel) {
-      try {
-        supabase.removeChannel(realtimeChannel);
-      } catch {
-        // Abaikan error cleanup
-      }
-      realtimeChannel = null;
-    }
-  };
-}
-
-function notifyNotesChanged(): void {
-  changeListeners.forEach((listener) => listener());
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Auth Helper                                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Mengambil User ID dari sesi aktif Supabase.
- */
-export async function getEffectiveUserId(): Promise<string | null> {
-  try {
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData?.session?.user?.id) {
-      return sessionData.session.user.id;
-    }
-    const { data: userData } = await supabase.auth.getUser();
-    return userData?.user?.id || null;
-  } catch {
-    return null;
+/** Catatan sudah diubah atau dihapus dari tempat lain. */
+export class NoteConflictError extends Error {
+  constructor() {
+    super("Catatan ini sudah diubah di tab atau perangkat lain.");
+    this.name = "NoteConflictError";
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Local Storage Helpers (Fallback Offline)                                  */
-/* -------------------------------------------------------------------------- */
-
-function getLocalNotes(): Note[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-    return JSON.parse(raw);
-  } catch (e) {
-    console.error("Failed to parse local notes", e);
-    return [];
-  }
-}
-
-function saveLocalNotes(notes: Note[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(notes));
-  } catch (e) {
-    console.error("Failed to save local notes", e);
-  }
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Service Methods (Database Supabase dengan Fallback Offline)                */
-/* -------------------------------------------------------------------------- */
-
-export async function getNotes(filters?: NoteFilters): Promise<Note[]> {
-  const userId = await getEffectiveUserId();
-
-  if (userId) {
-    try {
-      let query = supabase
-        .from(TABLE)
-        .select("*")
-        .eq("user_id", userId)
-        .order("is_pinned", { ascending: false })
-        .order("updated_at", { ascending: false });
-
-      if (filters?.is_archived !== undefined) {
-        query = query.eq("is_archived", filters.is_archived);
-      } else {
-        query = query.eq("is_archived", false);
-      }
-
-      if (filters?.category && filters.category !== "All") {
-        query = query.eq("category", filters.category);
-      }
-
-      if (filters?.is_pinned !== undefined) {
-        query = query.eq("is_pinned", filters.is_pinned);
-      }
-
-      const { data, error } = await query;
-
-      if (!error && data) {
-        let results = data as Note[];
-        if (filters?.search?.trim()) {
-          const s = filters.search.toLowerCase();
-          results = results.filter(
-            (n) =>
-              n.title.toLowerCase().includes(s) ||
-              n.content.toLowerCase().includes(s) ||
-              n.tags?.some((t) => t.toLowerCase().includes(s))
-          );
-        }
-        return results;
-      }
-
-      if (error) {
-        console.warn("[NoteService] Gagal query notes dari Supabase, menggunakan fallback lokal:", error.message);
-      }
-    } catch (e) {
-      console.warn("[NoteService] Jaringan/koneksi Supabase gagal, menggunakan fallback lokal:", e);
-    }
-  }
-
-  // Local Storage Fallback
-  let notes = getLocalNotes();
-
-  if (filters?.is_archived !== undefined) {
-    notes = notes.filter((n) => n.is_archived === filters.is_archived);
-  } else {
-    notes = notes.filter((n) => !n.is_archived);
-  }
-
-  if (filters?.category && filters.category !== "All") {
-    notes = notes.filter((n) => n.category === filters.category);
-  }
-
-  if (filters?.is_pinned !== undefined) {
-    notes = notes.filter((n) => n.is_pinned === filters.is_pinned);
-  }
-
-  if (filters?.tag) {
-    notes = notes.filter((n) => n.tags?.includes(filters.tag!));
-  }
-
-  if (filters?.search?.trim()) {
-    const s = filters.search.toLowerCase();
-    notes = notes.filter(
-      (n) =>
-        n.title.toLowerCase().includes(s) ||
-        n.content.toLowerCase().includes(s) ||
-        n.tags?.some((t) => t.toLowerCase().includes(s))
-    );
-  }
-
-  // Sort pinned first, then newest updated
-  return notes.sort((a, b) => {
-    if (a.is_pinned && !b.is_pinned) return -1;
-    if (!a.is_pinned && b.is_pinned) return 1;
-    return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-  });
-}
-
-/**
- * Membersihkan dokumen duplikat massal jika sempat terjadi perulangan.
- * Menyimpan 1 dokumen per judul unik dan menghapus salinan lainnya.
- */
-export async function cleanupDuplicateNotes(): Promise<number> {
-  const userId = await getEffectiveUserId();
-  if (!userId) return 0;
-
-  try {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("id, title, category, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
-
-    if (error || !data) return 0;
-
-    const seen = new Set<string>();
-    const idsToDelete: string[] = [];
-
-    for (const item of data) {
-      const key = `${item.title.trim().toLowerCase()}::${item.category}`;
-      if (seen.has(key)) {
-        idsToDelete.push(item.id);
-      } else {
-        seen.add(key);
-      }
-    }
-
-    if (idsToDelete.length > 0) {
-      // Hapus per batch 100 id
-      for (let i = 0; i < idsToDelete.length; i += 100) {
-        const chunk = idsToDelete.slice(i, i + 100);
-        await supabase.from(TABLE).delete().in("id", chunk);
-      }
-      notifyNotesChanged();
-    }
-
-    return idsToDelete.length;
-  } catch (err) {
-    console.error("[NoteService] Gagal membersihkan dokumen duplikat:", err);
-    return 0;
-  }
-}
-
-export async function getNoteById(id: string): Promise<Note | null> {
-  const userId = await getEffectiveUserId();
-
-  if (userId) {
-    try {
-      const { data, error } = await supabase
-        .from(TABLE)
-        .select("*")
-        .eq("id", id)
-        .single();
-
-      if (!error && data) {
-        return data as Note;
-      }
-    } catch {
-      // Fallback
-    }
-  }
-
-  const localNotes = getLocalNotes();
-  return localNotes.find((n) => n.id === id) || null;
-}
-
-export async function createNote(input: CreateNoteInput): Promise<Note> {
-  const now = new Date().toISOString();
-  const userId = await getEffectiveUserId();
-
-  if (userId) {
-    const payload = {
-      user_id: userId,
-      title: input.title?.trim() || "Dokumen Tanpa Judul",
-      content: input.content || "",
-      icon: input.icon || "📄",
-      cover_image: input.cover_image ?? null,
-      category: input.category || "Kuliah",
-      tags: input.tags || [],
-      is_pinned: input.is_pinned ?? false,
-      is_archived: input.is_archived ?? false,
-      created_at: now,
-      updated_at: now,
-    };
-
-    try {
-      const { data, error } = await supabase
-        .from(TABLE)
-        .insert([payload])
-        .select()
-        .single();
-
-      if (!error && data) {
-        notifyNotesChanged();
-        return data as Note;
-      }
-
-      if (error) {
-        console.error("[NoteService] Gagal menyimpan dokumen ke database Supabase:", error);
-      }
-    } catch (e) {
-      console.error("[NoteService] Jaringan database Supabase terputus:", e);
-    }
-  }
-
-  // Fallback to local storage (jika offline / belum login)
-  const newNote: Note = {
-    id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    title: input.title?.trim() || "Dokumen Tanpa Judul",
-    content: input.content || "",
-    icon: input.icon || "📄",
-    cover_image: input.cover_image ?? null,
-    category: input.category || "Kuliah",
-    tags: input.tags || [],
-    is_pinned: input.is_pinned ?? false,
-    is_archived: input.is_archived ?? false,
-    created_at: now,
-    updated_at: now,
-  };
-
-  const notes = getLocalNotes();
-  notes.unshift(newNote);
-  saveLocalNotes(notes);
-  notifyNotesChanged();
-  return newNote;
-}
-
-export async function updateNote(
-  id: string,
-  input: UpdateNoteInput
-): Promise<Note> {
-  const now = new Date().toISOString();
-  const userId = await getEffectiveUserId();
-
-  if (userId) {
-    const payload: Record<string, unknown> = {
-      ...input,
-      updated_at: now,
-    };
-    if (payload.title !== undefined) {
-      payload.title = String(payload.title).trim() || "Dokumen Tanpa Judul";
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from(TABLE)
-        .update(payload)
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (!error && data) {
-        notifyNotesChanged();
-        return data as Note;
-      }
-
-      if (error) {
-        console.warn("[NoteService] Gagal updateNote di Supabase, fallback lokal:", error.message);
-      }
-    } catch (e) {
-      console.warn("[NoteService] Jaringan updateNote gagal, fallback lokal:", e);
-    }
-  }
-
-  // Local storage update fallback
-  const notes = getLocalNotes();
-  const index = notes.findIndex((n) => n.id === id);
-  if (index === -1) {
-    throw new Error("Catatan tidak ditemukan");
-  }
-
-  const updated: Note = {
-    ...notes[index],
+/** Kolom turunan yang harus selalu ikut disimpan bersama content. */
+function withDerivedColumns<T extends { content?: NoteDetail["content"] }>(input: T) {
+  if (!input.content) return input;
+  return {
     ...input,
-    updated_at: now,
+    plain_text: blocksToPlainText(input.content),
+    image_paths: getImagePaths(input.content),
   };
-
-  notes[index] = updated;
-  saveLocalNotes(notes);
-  notifyNotesChanged();
-  return updated;
 }
 
-export async function deleteNote(id: string): Promise<void> {
-  const userId = await getEffectiveUserId();
+function fail(action: string, error: { message: string }): never {
+  console.error(`[notes] ${action}:`, error.message);
+  throw new Error(`Gagal ${action}.`);
+}
 
-  if (userId) {
-    try {
-      const { error } = await supabase.from(TABLE).delete().eq("id", id);
-      if (error) {
-        console.warn("[NoteService] Gagal deleteNote dari Supabase:", error.message);
-      } else {
-        notifyNotesChanged();
-        return;
-      }
-    } catch (e) {
-      console.warn("[NoteService] Jaringan deleteNote gagal, fallback lokal:", e);
-    }
+export async function listNotes(): Promise<NoteSummary[]> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select(SUMMARY_COLUMNS)
+    .order("position");
+  if (error) fail("memuat daftar catatan", error);
+  return data;
+}
+
+export async function getNote(id: string): Promise<NoteDetail | null> {
+  if (!UUID_PATTERN.test(id)) return null;
+  // Tunggu simpanan terakhir agar isi dan versinya tidak tertinggal.
+  await pendingSaves.get(id);
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select("id, title, content, version")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) fail("memuat catatan", error);
+  return data;
+}
+
+export async function createNote(input: {
+  parent_id: string | null;
+  position: number;
+  title?: string;
+  icon?: string | null;
+  content?: NoteDetail["content"];
+}): Promise<NoteSummary> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .insert(withDerivedColumns(input))
+    .select(SUMMARY_COLUMNS)
+    .single();
+  if (error) fail("membuat catatan", error);
+  return data;
+}
+
+export async function updateNoteMeta(id: string, patch: NoteMetaPatch): Promise<void> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update(patch)
+    .eq("id", id)
+    .select("id");
+  if (error) fail("memperbarui catatan", error);
+  if (data.length === 0) throw new Error("Catatan tidak ditemukan.");
+}
+
+/** Hanya menyimpan jika versi di server masih sama dengan yang dibuka. */
+export async function saveNoteDraft(
+  id: string,
+  version: number,
+  draft: NoteDraft
+): Promise<{ version: number; updated_at: string }> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update(withDerivedColumns(draft))
+    .eq("id", id)
+    .eq("version", version)
+    .select("version, updated_at")
+    .maybeSingle();
+  if (error) fail("menyimpan catatan", error);
+  if (!data) throw new NoteConflictError();
+  return data;
+}
+
+/** Menghapus catatan beserta subhalamannya. subtreeIds harus memuat id itu sendiri. */
+export async function deleteNote(id: string, subtreeIds: string[]): Promise<void> {
+  // Kumpulkan sebelum dihapus, karena setelahnya daftar gambarnya ikut hilang.
+  const images = await collectImages(subtreeIds).catch((error: unknown) => {
+    console.warn("[notes] Daftar gambar gagal dibaca, berkas tidak dibersihkan:", error);
+    return [];
+  });
+
+  const { error } = await supabase.from(TABLE).delete().eq("id", id);
+  if (error) fail("menghapus catatan", error);
+
+  try {
+    // Duplikat bisa memakai berkas yang sama, jadi sisakan yang masih dirujuk.
+    const inUse = new Set(images.length > 0 ? await listImagesInUse() : []);
+    await removeNoteImages(images.filter(path => !inUse.has(path)));
+  } catch (cleanupError) {
+    console.warn("[notes] Gambar catatan gagal dibersihkan:", cleanupError);
   }
-
-  const notes = getLocalNotes().filter((n) => n.id !== id);
-  saveLocalNotes(notes);
-  notifyNotesChanged();
 }
 
-export async function togglePinNote(id: string): Promise<Note> {
-  const current = await getNoteById(id);
-  if (!current) throw new Error("Catatan tidak ditemukan");
-  return updateNote(id, { is_pinned: !current.is_pinned });
+async function listImagesInUse(noteIds?: string[]): Promise<string[]> {
+  let query = supabase.from(TABLE).select("image_paths").neq("image_paths", "{}");
+  if (noteIds) query = query.in("id", noteIds);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data.flatMap(note => note.image_paths as string[]);
 }
 
-export async function toggleArchiveNote(id: string): Promise<Note> {
-  const current = await getNoteById(id);
-  if (!current) throw new Error("Catatan tidak ditemukan");
-  return updateNote(id, { is_archived: !current.is_archived });
+async function collectImages(noteIds: string[]): Promise<string[]> {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return [];
+  const groups = await Promise.all([
+    listImagesInUse(noteIds),
+    ...noteIds.map(noteId => listNoteImages(userId, noteId)),
+  ]);
+  return [...new Set(groups.flat())];
 }
 
-export async function duplicateNote(id: string): Promise<Note> {
-  const current = await getNoteById(id);
-  if (!current) throw new Error("Catatan tidak ditemukan");
+export async function searchNotes(query: string): Promise<NoteSearchHit[]> {
+  const pattern = query.trim().replace(/[\\%_]/g, "\\$&");
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select("id, plain_text")
+    .ilike("search_text", `%${pattern}%`)
+    .order("updated_at", { ascending: false })
+    .limit(30);
+  if (error) fail("mencari catatan", error);
+  return data;
+}
 
-  return createNote({
-    title: `${current.title} (Copy)`,
-    content: current.content,
-    icon: current.icon,
-    cover_image: current.cover_image,
-    category: current.category,
-    tags: [...current.tags],
-    is_pinned: false,
-    is_archived: false,
+const pendingSaves = new Map<string, Promise<void>>();
+
+export function trackPendingSave(id: string, save: Promise<void>): void {
+  pendingSaves.set(id, save);
+  void save.finally(() => {
+    if (pendingSaves.get(id) === save) pendingSaves.delete(id);
   });
 }
-

@@ -14,8 +14,8 @@ export interface CalendarRequest {
 }
 
 /** Mengembalikan null jika tidak ada token Google yang bisa dipakai. */
-export async function createCalendarClient(request: Request) {
-  const initialToken = await getServerAccessToken(request);
+export async function createCalendarClient(request: Request, allowServerToken: boolean) {
+  const initialToken = await getServerAccessToken(request, allowServerToken);
   if (!initialToken) return null;
 
   let token: string = initialToken;
@@ -35,7 +35,7 @@ export async function createCalendarClient(request: Request) {
     const res = await send(path, options);
     if (!(options.refreshOn ?? [401]).includes(res.status)) return res;
 
-    const refreshedToken = await refreshAccessToken();
+    const refreshedToken = await refreshAccessToken(allowServerToken);
     if (!refreshedToken || refreshedToken === token) return res;
     token = refreshedToken;
     return send(path, options);

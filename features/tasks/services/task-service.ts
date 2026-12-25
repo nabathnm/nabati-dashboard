@@ -52,7 +52,7 @@ export function subscribeToTaskChanges(listener: TaskChangeListener): () => void
   };
 }
 
-function notifyTasksChanged(): void {
+export function notifyTasksChanged(): void {
   changeListeners.forEach(listener => listener());
 }
 
@@ -252,6 +252,12 @@ export async function getTasks(filters: TaskFilters = {}): Promise<Task[]> {
     query = query.eq("is_completed", filters.is_completed);
   }
 
+  if (filters.source_id === "manual") {
+    query = query.is("source_id", null);
+  } else if (filters.source_id) {
+    query = query.eq("source_id", filters.source_id);
+  }
+
   // undefined = tanpa filter, null = tanpa tenggat, string = tenggat pada hari itu
   if (filters.due_date === null) {
     query = query.is("due_date", null);
@@ -301,6 +307,25 @@ export async function getTasks(filters: TaskFilters = {}): Promise<Task[]> {
 }
 
 /** Semua tugas yang disematkan (tidak terpengaruh filter), yang terbaru disematkan di atas. */
+/** Semua tugas tanpa terpotong batas baris per request di Supabase. */
+async function getAllTasks(): Promise<Task[]> {
+  const userId = await requireUserId();
+  const tasks: Task[] = [];
+
+  while (true) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("*")
+      .eq("user_id", userId)
+      .order("id")
+      .range(tasks.length, tasks.length + 999);
+
+    if (error) fail(error, "Gagal mengambil daftar tugas.");
+    if (!data?.length) return tasks;
+    tasks.push(...(data as Task[]));
+  }
+}
+
 export async function getPinnedTasks(): Promise<Task[]> {
   const userId = await requireUserId();
 
@@ -524,8 +549,8 @@ export async function updateTask(id: string, input: UpdateTaskInput): Promise<Ta
   const updated = data as Task;
   notifyTasksChanged();
 
-  // Integrasi Google Calendar: perbarui atau buat event kalender jika sync diaktifkan
-  if (input.sync_to_calendar !== false) {
+  // Tugas dari Google Sheets tidak dikirim ke kalender
+  if (input.sync_to_calendar !== false && !updated.source_id) {
     try {
       if (updated.due_date) {
         const linkedEventId = extractLinkedGoogleEventId(updated);
@@ -581,7 +606,10 @@ export async function setTaskPinned(id: string, isPinned: boolean): Promise<Task
   return data as Task;
 }
 
-export async function deleteTask(id: string): Promise<void> {
+/** calendarWarning terisi jika tugas terhapus tetapi event-nya masih ada di Google Calendar. */
+export async function deleteTask(
+  id: string
+): Promise<{ calendarWarning: string | null }> {
   const userId = await requireUserId();
 
   // Simpan data task sementara untuk menghapus event Google Calendar
@@ -595,22 +623,20 @@ export async function deleteTask(id: string): Promise<void> {
 
   if (error) fail(error, "Gagal menghapus tugas.");
   notifyTasksChanged();
+  if (existing?.source_id) return { calendarWarning: null };
 
-  // Integrasi Google Calendar: hapus event dari kalender jika ada
-  try {
-    let eventIdToDelete = existing?.google_event_id || null;
-    if (!eventIdToDelete && existing?.description) {
-      const match = existing.description.match(/<!--gcal:([^>]+)-->/);
-      if (match) {
-        eventIdToDelete = match[1];
-      }
-    }
+  const linkedEventId = existing ? extractLinkedGoogleEventId(existing) : null;
+  const result = await deleteCalendarEvent(linkedEventId, id);
+  if (result.success) return { calendarWarning: null };
 
-    // Panggil deleteCalendarEvent dengan eventId (jika ada) dan id task sebagai fallback
-    await deleteCalendarEvent(eventIdToDelete, id);
-  } catch {
-    // Abaikan jika kalender belum terhubung
-  }
+  // Tugas yang tidak pernah masuk kalender tidak perlu peringatan.
+  const neverSynced =
+    existing && !linkedEventId && (!existing.due_date || result.notConnected);
+  if (neverSynced) return { calendarWarning: null };
+
+  return {
+    calendarWarning: `Tugas dihapus, tetapi event-nya mungkin masih ada di Google Calendar. Hapus event itu di sana agar tugas tidak muncul lagi saat Sinkron. Penyebab: ${result.error}`,
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -635,9 +661,9 @@ export async function syncTaskToGoogleCalendar(
 export async function syncAllTasksToGoogleCalendar(options?: {
   onlyUnlinked?: boolean;
 }): Promise<GoogleCalendarSyncSummary> {
-  const tasks = await getTasks();
+  const tasks = await getAllTasks();
   const candidates = tasks.filter(task => {
-    if (!task.due_date) return false;
+    if (!task.due_date || task.source_id) return false;
     if (options?.onlyUnlinked && extractLinkedGoogleEventId(task)) return false;
     return true;
   });
@@ -699,6 +725,26 @@ export async function removeTaskFromGoogleCalendar(
   return deleteCalendarEvent(eventId);
 }
 
+/** Apakah updateTask dengan nilai ini akan menghasilkan tugas yang sama persis. */
+function isTaskUnchanged(
+  task: Task,
+  next: Required<Pick<Task, "title" | "description" | "due_date" | "category">> & {
+    is_completed: boolean;
+  }
+): boolean {
+  const dueTime = (value: string | null) => {
+    const normalized = normalizeDueDate(value);
+    return normalized && Date.parse(normalized);
+  };
+  return (
+    task.title === next.title &&
+    task.description === normalizeDescription(next.description) &&
+    task.category === next.category &&
+    dueTime(task.due_date) === dueTime(next.due_date) &&
+    task.is_completed === (next.is_completed || task.progress === 100)
+  );
+}
+
 /**
  * Menarik event dari Google Calendar pengguna dan menyinkronkannya ke daftar tugas Nabatu.
  * Default rentang waktu: hanya bulan lalu, bulan ini, dan bulan depan.
@@ -733,7 +779,8 @@ export async function pullTasksFromGoogleCalendar(options?: {
   }
 
   const gEvents = gcalRes.items;
-  const existingTasks = await getTasks();
+  // Tugas dari Google Sheets tidak boleh diubah atau dihapus oleh kalender
+  const existingTasks = (await getAllTasks()).filter(task => !task.source_id);
 
   console.log(
     `[GCAL PULL] Fetched ${gEvents.length} events from Google Calendar. Local tasks count: ${existingTasks.length}`
@@ -741,7 +788,7 @@ export async function pullTasksFromGoogleCalendar(options?: {
 
   let imported = 0;
   let updated = 0;
-  let deleted = 0;
+  const deletedTaskIds = new Set<string>();
   let skipped = 0;
   const errors: string[] = [];
   const importedTasks: { id: string; title: string; due_date: string | null }[] = [];
@@ -776,7 +823,7 @@ export async function pullTasksFromGoogleCalendar(options?: {
             .delete()
             .eq("id", matchedTask.id);
           if (!delError) {
-            deleted++;
+            deletedTaskIds.add(matchedTask.id);
             console.log(
               `[GCAL PULL] Deleted local task "${matchedTask.title}" (${matchedTask.id}) because Google event was cancelled.`
             );
@@ -810,7 +857,18 @@ export async function pullTasksFromGoogleCalendar(options?: {
         (event.extendedProperties?.private?.nabatu_category as TaskCategory) ||
         inferCategory(cleanTitle, cleanDescription, event.colorId);
 
-      if (matchedTask) {
+      if (
+        matchedTask &&
+        isTaskUnchanged(matchedTask, {
+          title: cleanTitle,
+          description: descWithTag,
+          due_date: rawDueDate,
+          category,
+          is_completed: isCompleted,
+        })
+      ) {
+        skipped++;
+      } else if (matchedTask) {
         // Update tugas yang sudah ada jika ada perubahan
         await updateTask(matchedTask.id, {
           title: cleanTitle,
@@ -861,7 +919,7 @@ export async function pullTasksFromGoogleCalendar(options?: {
   const timeMaxMs = new Date(timeMax).getTime();
 
   for (const task of existingTasks) {
-    if (!task.due_date) continue;
+    if (!task.due_date || deletedTaskIds.has(task.id)) continue;
     const taskDueMs = new Date(task.due_date).getTime();
     if (taskDueMs < timeMinMs || taskDueMs > timeMaxMs) continue;
 
@@ -876,7 +934,7 @@ export async function pullTasksFromGoogleCalendar(options?: {
       try {
         const { error: delErr } = await supabase.from(TABLE).delete().eq("id", task.id);
         if (!delErr) {
-          deleted++;
+          deletedTaskIds.add(task.id);
           console.log(
             `[GCAL PULL] Deleted local task "${task.title}" (${task.id}) because event no longer exists in Google Calendar.`
           );
@@ -895,7 +953,7 @@ export async function pullTasksFromGoogleCalendar(options?: {
     totalGoogleEvents: gEvents.length,
     imported,
     updated,
-    deleted,
+    deleted: deletedTaskIds.size,
     skipped,
     errors,
     importedTasks,

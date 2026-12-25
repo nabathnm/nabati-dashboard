@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import { useAutoSyncSources } from "@/features/task-sources/hooks/use-task-sources";
 import { getErrorMessage, useTasks } from "@/features/tasks/hooks/use-task";
 import {
   pullTasksFromGoogleCalendar,
@@ -60,6 +61,8 @@ export default function TaskViewSwitcher() {
   // Error dari aksi
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSyncingGoogle, setIsSyncingGoogle] = useState(false);
+
+  useAutoSyncSources();
 
   const debouncedSearch = useDebouncedValue(searchTerm.trim(), 300);
 
@@ -119,7 +122,10 @@ export default function TaskViewSwitcher() {
   const handleConfirmDelete = useCallback(async () => {
     if (!taskToDelete) return;
     setIsDeleting(true);
-    await runAction(() => deleteTask(taskToDelete.id));
+    await runAction(async () => {
+      const { calendarWarning } = await deleteTask(taskToDelete.id);
+      if (calendarWarning) toast.warning(calendarWarning, { duration: 10000 });
+    });
     setIsDeleting(false);
     setTaskToDelete(null);
   }, [taskToDelete, runAction, deleteTask]);
@@ -352,7 +358,9 @@ export default function TaskViewSwitcher() {
                 <span className="font-medium text-foreground">
                   &ldquo;{taskToDelete?.title}&rdquo;
                 </span>{" "}
-                akan dihapus secara permanen dan tidak dapat dikembalikan.
+                {taskToDelete?.source_id
+                  ? "dihapus dari Nabatu dan tidak diimpor lagi. Barisnya di Google Sheets tidak berubah."
+                  : "akan dihapus secara permanen dan tidak dapat dikembalikan."}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>

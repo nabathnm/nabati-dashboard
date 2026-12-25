@@ -48,3 +48,8 @@ export const CATEGORY_CONFIG: Record<TaskCategory, TaskCategoryConfig> = {
 export const CATEGORY_OPTIONS = (
   Object.entries(CATEGORY_CONFIG) as [TaskCategory, TaskCategoryConfig][]
 ).map(([value, { label, dot }]) => ({ value, label, dotColor: dot }));
+
+/** "Personal" berasal dari impor Google Calendar dan tidak ditawarkan di form. */
+export const MANUAL_CATEGORY_OPTIONS = CATEGORY_OPTIONS.filter(
+  option => option.value !== "Personal"
+);

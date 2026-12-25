@@ -8,6 +8,7 @@ import EmptyState from "./empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { TaskSourceLine } from "@/features/task-sources/components/task-source-info";
 import { CATEGORY_CONFIG } from "@/features/tasks/constants/category-config";
 
 interface TaskTableProps {
@@ -109,7 +110,7 @@ export default function TaskTable({
                   onClick={() => onEditTask(task)}
                 >
                   {/* Task Name */}
-                  <div className="flex min-w-0 items-center gap-2 justify-start">
+                  <div className="flex min-w-0 flex-col items-stretch gap-0.5">
                     <span
                       className={cn(
                         "truncate text-sm font-medium",
@@ -119,6 +120,7 @@ export default function TaskTable({
                     >
                       {task.title}
                     </span>
+                    <TaskSourceLine task={task} />
                   </div>
 
                   {/* Category */}

@@ -32,9 +32,8 @@ export function useGmailSync({ accounts, categories, onError }: UseGmailSyncOpti
       const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
       const session = sessionData?.session;
       const token = session?.access_token;
-      const user = session?.user;
 
-      if (sessionErr || !token || !user) {
+      if (sessionErr || !token) {
         throw new Error(
           "Anda harus login terlebih dahulu untuk menyinkronkan transaksi."
         );
@@ -49,7 +48,6 @@ export function useGmailSync({ accounts, categories, onError }: UseGmailSyncOpti
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          userId: user.id,
           accountId: primaryAccountId,
           categories: categories.map(c => ({
             id: c.id,

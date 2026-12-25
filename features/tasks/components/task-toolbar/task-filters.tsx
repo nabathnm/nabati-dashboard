@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useTaskSources } from "@/features/task-sources/hooks/use-task-sources";
 import { CATEGORY_OPTIONS } from "@/features/tasks/constants/category-config";
 import type { TaskCategory, TaskFilters } from "@/features/tasks/types";
 
@@ -18,6 +19,9 @@ interface TaskFiltersProps {
 
 type StatusValue = "All" | "todo" | "done";
 
+const STATUS_LABELS = { All: "Semua Status", todo: "Belum Selesai", done: "Selesai" };
+const CATEGORY_LABELS = [{ value: "all", label: "Semua Kategori" }, ...CATEGORY_OPTIONS];
+
 function getStatusValue(isCompleted: boolean | undefined): StatusValue {
   if (isCompleted === undefined) return "All";
   return isCompleted ? "done" : "todo";
@@ -27,9 +31,17 @@ export default function TaskFiltersComponent({
   filters,
   onFiltersChange,
 }: TaskFiltersProps) {
+  const { data: sources } = useTaskSources();
+  const sourceOptions = [
+    { value: "all", label: "Semua Sumber" },
+    { value: "manual", label: "Dibuat di Nabatu" },
+    ...(sources ?? []).map(({ id, name }) => ({ value: id, label: name })),
+  ];
+
   return (
     <>
       <Select
+        items={STATUS_LABELS}
         value={getStatusValue(filters.is_completed)}
         onValueChange={(value: string | null) =>
           onFiltersChange({
@@ -50,6 +62,7 @@ export default function TaskFiltersComponent({
       </Select>
 
       <Select
+        items={CATEGORY_LABELS}
         value={filters.category && filters.category !== "all" ? filters.category : "all"}
         onValueChange={(value: string | null) =>
           onFiltersChange({
@@ -75,6 +88,34 @@ export default function TaskFiltersComponent({
           ))}
         </SelectContent>
       </Select>
+
+      {(sources?.length ?? 0) > 0 && (
+        <Select
+          items={sourceOptions}
+          value={filters.source_id ?? "all"}
+          onValueChange={(value: string | null) =>
+            onFiltersChange({
+              ...filters,
+              source_id: !value || value === "all" ? undefined : value,
+            })
+          }
+        >
+          <SelectTrigger
+            aria-label="Sumber tugas"
+            className="h-9 w-full xl:w-36 rounded-xl text-xs bg-background border-border text-foreground"
+          >
+            <SelectValue className="min-w-0 truncate" />
+          </SelectTrigger>
+
+          <SelectContent className="rounded-xl">
+            {sourceOptions.map(option => (
+              <SelectItem key={option.value} value={option.value}>
+                <span className="truncate">{option.label}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
     </>
   );
 }
